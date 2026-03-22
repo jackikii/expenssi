@@ -1,0 +1,1745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Expenssi</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+:root{
+  --bg:#f4f1eb;--surface:#faf8f4;--surface2:#fff;--ink:#1a1916;--ink2:#3d3b36;
+  --muted:#9a9790;--border:#e2ddd5;--rule:#cdc8bf;--accent:#2c2c2c;--accent2:#8b7355;
+  --adim:#f0ebe3;--green:#2d5a3d;--gdim:#e8f0eb;--amber:#7a5c1e;--adimb:#f5eedd;
+  --refundbg:#eef4f0;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;font-size:13px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.topbar{height:52px;background:var(--ink);display:flex;align-items:center;justify-content:space-between;padding:0 32px;position:sticky;top:0;z-index:200}
+.brand{font-size:19px;font-weight:600;color:#f0ede6;letter-spacing:.04em}
+.topbar-act{display:flex;gap:7px}
+.nav{display:flex;background:var(--surface);border-bottom:1px solid var(--border);padding:0 32px}
+.ni{padding:12px 16px;font-size:12px;font-weight:500;color:var(--muted);cursor:pointer;border-bottom:1.5px solid transparent;transition:color .15s,border-color .15s;white-space:nowrap;user-select:none;letter-spacing:.01em}
+.ni:hover{color:var(--ink)}.ni.on{color:var(--ink);border-bottom-color:var(--accent2)}
+.panel{display:none;padding:24px 28px;max-width:1600px;margin:0 auto}.panel.on{display:block}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:6px 14px;border-radius:4px;font-family:'Inter',sans-serif;font-size:12px;font-weight:500;border:none;cursor:pointer;transition:all .12s;white-space:nowrap;letter-spacing:.01em}
+.btn-sm{padding:4px 9px;font-size:11px}
+.pri{background:var(--accent);color:#f0ede6}.pri:hover{background:#000}
+.ghost{background:transparent;color:var(--ink2);border:1px solid var(--border)}.ghost:hover{background:var(--adim)}
+.ghostl{background:transparent;color:rgba(240,237,230,.7);border:1px solid rgba(255,255,255,.12)}.ghostl:hover{background:rgba(255,255,255,.07);color:#f0ede6}
+.danger{background:#f9eded;color:#8b2020;border:1px solid #e8c8c8}.danger:hover{background:#f0d8d8}
+.upload-area{border:1.5px dashed var(--rule);border-radius:8px;padding:52px 40px;text-align:center;background:var(--surface);cursor:pointer;transition:all .2s}
+.upload-area:hover,.upload-area.over{border-color:var(--accent2);background:var(--adim)}
+.upload-area h2{font-size:20px;font-weight:600;margin-bottom:8px}
+.upload-area p{color:var(--muted);font-size:12.5px;max-width:420px;margin:0 auto 18px;line-height:1.7}
+.mcard{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:24px;margin-top:20px}
+.mcard h3{font-size:16px;font-weight:600;margin-bottom:5px}
+.mcard p{color:var(--muted);font-size:12px;margin-bottom:20px}
+.mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.field input,.field select,.field textarea{padding:8px 10px;border:1px solid var(--border);border-radius:4px;font-family:'Inter',sans-serif;font-size:12.5px;color:var(--ink);background:var(--surface2);transition:border-color .15s}
+.field input:focus,.field select:focus{outline:none;border-color:var(--accent2);box-shadow:0 0 0 2px rgba(139,115,85,.1)}
+/* Compact inline-edit cells */
+.ci{background:transparent;border:1px solid transparent;border-radius:3px;padding:2px 5px;font-family:'Inter',sans-serif;font-size:11.5px;color:var(--ink);width:100%;transition:all .12s}
+textarea.ci{display:block;min-height:24px;line-height:1.4;overflow:hidden;resize:none}
+.ci:hover{background:var(--bg);border-color:var(--rule)}.ci:focus{outline:none;background:#fff;border-color:var(--accent2)}
+select.ci{cursor:pointer;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='4'%3E%3Cpath d='M0 0l4 4 4-4z' fill='%239a9790'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 5px center;padding-right:16px}
+/* Table — no horizontal scroll, wrapping titles */
+.tw{border-radius:8px;border:1px solid var(--border);background:var(--surface);overflow:hidden}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+thead th{background:var(--ink);color:#e8e4dc;padding:8px 10px;text-align:left;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+tbody tr{border-bottom:1px solid var(--border);transition:background .1s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:var(--adim)}
+tbody tr.pend{background:#fdfaf4}
+tbody tr.pend td:first-child{box-shadow:inset 2px 0 0 var(--amber)}
+tbody tr.refund-row{background:var(--refundbg)}
+tbody tr.refund-row td:first-child{box-shadow:inset 2px 0 0 var(--green)}
+td{padding:5px 10px;vertical-align:middle;font-size:11.5px;overflow:hidden}
+td.num{font-size:11.5px;font-weight:500;color:var(--ink2);text-align:right;white-space:nowrap}
+td.num.expense{color:#8b2020}
+td.num.refund{color:var(--green)}
+tfoot tr{border-top:1.5px solid var(--rule);background:var(--adim)!important}
+tfoot td{font-weight:600;font-size:11.5px}
+tfoot td.num{color:var(--ink)}
+/* Multi-contact tags */
+.tag-wrap{display:flex;flex-wrap:wrap;gap:3px;align-items:flex-start;min-height:24px;max-height:72px;overflow-y:auto;overflow-x:hidden}
+.tag{display:inline-flex;align-items:center;gap:3px;padding:1px 7px;background:var(--adim);border:1px solid var(--rule);border-radius:10px;font-size:10.5px;font-weight:500;max-width:100%;overflow:hidden}
+.tag span:not(.tag-x){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:160px}
+.tag-x{cursor:pointer;color:var(--muted);font-size:11px;line-height:1;padding:0 1px}.tag-x:hover{color:#8b2020}
+.tag-add{font-size:10.5px;color:var(--accent2);cursor:pointer;padding:1px 4px;border-radius:3px;border:1px dashed var(--rule)}.tag-add:hover{background:var(--adim)}
+.tag-add-input{font-family:'Inter',sans-serif;font-size:10.5px;color:var(--accent2);padding:2px 6px;border-radius:3px;border:1px dashed var(--rule);background:transparent;width:110px;outline:none}.tag-add-input:focus{border-color:var(--accent2);background:var(--surface)}.tag-add-input::placeholder{color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px 18px}
+.slb{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin-bottom:6px}
+.sv{font-size:26px;font-weight:300;color:var(--ink)}.sv.ac{color:var(--accent2)}
+.prog{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:6px;margin-bottom:12px;font-size:12px}
+.pb{flex:1;height:3px;background:var(--rule);border-radius:2px;overflow:hidden}
+.pbf{height:100%;background:var(--green);border-radius:2px;transition:width .3s}
+.fbar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+.fbar input,.fbar select{padding:6px 10px;border:1px solid var(--border);border-radius:4px;font-family:'Inter',sans-serif;font-size:12px;background:var(--surface2);color:var(--ink)}
+.fbar input:focus,.fbar select:focus{outline:none;border-color:var(--accent2)}
+.fbar input[type=text]{flex:1;min-width:160px}
+.sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.sh h2{font-size:18px;font-weight:600}
+.shr{display:flex;gap:8px;align-items:center}
+.overlay{display:none;position:fixed;inset:0;background:rgba(26,25,22,.5);backdrop-filter:blur(3px);z-index:500;align-items:center;justify-content:center}
+.overlay.open{display:flex}
+.modal{background:var(--surface);border-radius:10px;padding:28px;width:540px;max-width:95vw;max-height:88vh;overflow-y:auto;box-shadow:0 24px 64px rgba(0,0,0,.18)}
+.modal h3{font-size:17px;font-weight:600;margin-bottom:20px}
+.mgrid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.mft{display:flex;justify-content:flex-end;gap:8px;margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}
+.lp{display:flex;flex-direction:column;gap:7px}
+.lpi{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;background:var(--surface);border:1px solid var(--border);border-radius:6px}
+.lpn{font-weight:500;font-size:12.5px}.lps{font-size:11px;color:var(--muted);margin-top:1px}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:64px 24px;color:var(--muted);text-align:center}
+.empty-icon{font-size:40px;margin-bottom:14px;opacity:.6}
+.empty h3{font-size:17px;font-weight:600;color:var(--ink2);margin-bottom:6px}
+.toast{position:fixed;bottom:24px;right:24px;padding:10px 18px;border-radius:5px;font-size:12.5px;font-weight:500;background:var(--ink);color:#f0ede6;z-index:9999;opacity:0;transform:translateY(8px);transition:all .2s;pointer-events:none}
+.toast.show{opacity:1;transform:none}.toast.ok{background:var(--green)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:24px}
+.sc{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:18px;border-left:2px solid var(--accent2)}
+.sc .sn{font-size:24px;font-weight:300;color:var(--rule);margin-bottom:6px}
+.sc strong{font-size:12.5px;display:block;margin-bottom:5px;font-weight:600}
+.sc p{color:var(--muted);font-size:11.5px;line-height:1.7}
+.hidden{display:none!important}
+/* Export modal date range */
+.dr-row{display:flex;gap:10px;align-items:center;margin-bottom:14px}
+.dr-row label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);white-space:nowrap}
+.dr-row input{flex:1;padding:7px 10px;border:1px solid var(--border);border-radius:4px;font-family:'Inter',sans-serif;font-size:12.5px;color:var(--ink);background:var(--surface2)}
+.dr-row input:focus{outline:none;border-color:var(--accent2)}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">Expenssi 🤌</div>
+  <div class="topbar-act">
+    <button class="btn ghostl" onclick="loadSave()">📂 Load Save</button>
+    <button class="btn ghostl" onclick="saveData()">💾 Save Progress</button>
+    <button class="btn pri" onclick="openM('mExport')">⬇ Export Report</button>
+    <input type="file" id="loadInput" accept=".json" class="hidden" onchange="onLoadFile(event)">
+  </div>
+</div>
+
+<div class="nav">
+  <div class="ni on" data-tab="upload" onclick="goTab('upload')">📤 Upload Statement</div>
+  <div class="ni" data-tab="expenses" onclick="goTab('expenses')">📋 Expenses</div>
+  <div class="ni" data-tab="summary" onclick="goTab('summary')">📊 Summary</div>
+  <div class="ni" data-tab="contacts" onclick="goTab('contacts')">👥 Projects &amp; Contacts</div>
+</div>
+
+<!-- UPLOAD -->
+<div class="panel on" id="tab-upload">
+  <div class="sh"><div><h2>Upload Bank Statements</h2><p style="color:var(--muted);margin-top:3px;font-size:12.5px">Upload one or multiple CSVs at once — data never leaves your computer.</p></div></div>
+  <div class="upload-area" id="dz" onclick="document.getElementById('csvIn').click()" ondragover="dzO(event)" ondragleave="dzL()" ondrop="dzD(event)">
+    <div style="font-size:44px;margin-bottom:14px">🗂</div>
+    <h2>Drop your bank CSVs here</h2>
+    <p>Upload one or multiple statements at once (BoA, Amex, Chase, etc.). Each file will be mapped separately.</p>
+    <button class="btn pri" onclick="event.stopPropagation();document.getElementById('csvIn').click()">Browse for Files</button>
+    <input type="file" id="csvIn" accept=".csv,.txt" class="hidden" multiple onchange="onCSV(event)">
+  </div>
+  <div id="queueBar" class="hidden" style="margin-top:16px;padding:12px 16px;background:var(--surface);border:1px solid var(--border);border-radius:6px;display:flex;align-items:center;gap:12px;font-size:12.5px">
+    <span style="font-weight:600">Files queued:</span>
+    <div id="queuePills" style="display:flex;gap:6px;flex-wrap:wrap;flex:1"></div>
+  </div>
+  <div id="mapSec" class="hidden">
+    <div class="mcard">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px">
+        <h3 id="mapTitle">Map Your Columns</h3>
+        <span id="mapCounter" style="font-size:11.5px;color:var(--muted);font-weight:500"></span>
+      </div>
+      <p>Tell us which column maps to each field. We've made our best guess — adjust if needed, then import.</p>
+      <div class="mgrid" id="mapGrid"></div>
+      <!-- Bank label prefix -->
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:12px 14px;background:var(--surface);border-radius:6px;border:1px solid var(--border)">
+        <span style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);white-space:nowrap">Bank / Card Label</span>
+        <input id="bankLabel" type="text" placeholder='e.g. "Amex" or "Chase" — will prefix the account number' style="flex:1;padding:6px 10px;border:1px solid var(--border);border-radius:4px;font-family:'Inter',sans-serif;font-size:13px;color:var(--ink);background:white">
+        <span style="font-size:11px;color:var(--muted);white-space:nowrap">→ shown as "Amex ••••1234"</span>
+      </div>
+      <!-- Negative value convention -->
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:12px 14px;background:var(--surface);border-radius:6px;border:1px solid var(--border)">
+        <span style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);white-space:nowrap">Negative Values Are</span>
+        <div style="display:flex;gap:0;border:1px solid var(--border);border-radius:4px;overflow:hidden">
+          <label id="negExpenseLabel" style="display:flex;align-items:center;gap:6px;padding:6px 14px;cursor:pointer;font-size:12.5px;background:var(--ink);color:#f0ede6;font-weight:500" onclick="document.getElementById('negIsExpense').checked=true;document.getElementById('negRefundLabel').style.background='white';document.getElementById('negRefundLabel').style.color='var(--muted)';this.style.background='var(--ink)';this.style.color='#f0ede6'">
+            <input type="radio" name="negSign" id="negIsExpense" value="expense" checked style="display:none">
+            − = Expense
+          </label>
+          <label id="negRefundLabel" style="display:flex;align-items:center;gap:6px;padding:6px 14px;cursor:pointer;font-size:12.5px;background:white;color:var(--muted)" onclick="document.getElementById('negIsRefund').checked=true;document.getElementById('negExpenseLabel').style.background='white';document.getElementById('negExpenseLabel').style.color='var(--muted)';this.style.background='var(--ink)';this.style.color='#f0ede6'">
+            <input type="radio" name="negSign" id="negIsRefund" value="refund" style="display:none">
+            − = Refund
+          </label>
+        </div>
+        <span style="font-size:11px;color:var(--muted)">Most banks (Chase, Amex): negative = expense. Some banks (BofA): negative = refund/credit.</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;padding:12px 14px;background:var(--adim);border-radius:6px;border:1px solid var(--border)">
+        <span style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);white-space:nowrap">Statement Currency</span>
+        <select id="importCurrency" onchange="document.getElementById('fxNote').style.display=this.value==='USD'?'none':''" style="padding:6px 10px;border:1px solid var(--border);border-radius:4px;font-family:'Inter',sans-serif;font-size:13px;background:white;color:var(--ink);min-width:200px">
+          <option value="USD">🇺🇸 USD — US Dollar (no conversion)</option>
+          <option value="EUR">🇪🇺 EUR — Euro</option>
+          <option value="GBP">🇬🇧 GBP — British Pound</option>
+          <option value="CAD">🇨🇦 CAD — Canadian Dollar</option>
+          <option value="CHF">🇨🇭 CHF — Swiss Franc</option>
+          <option value="AUD">🇦🇺 AUD — Australian Dollar</option>
+          <option value="JPY">🇯🇵 JPY — Japanese Yen</option>
+          <option value="CNY">🇨🇳 CNY — Chinese Yuan</option>
+          <option value="MXN">🇲🇽 MXN — Mexican Peso</option>
+          <option value="BRL">🇧🇷 BRL — Brazilian Real</option>
+          <option value="INR">🇮🇳 INR — Indian Rupee</option>
+          <option value="SEK">🇸🇪 SEK — Swedish Krona</option>
+          <option value="NOK">🇳🇴 NOK — Norwegian Krone</option>
+          <option value="DKK">🇩🇰 DKK — Danish Krone</option>
+          <option value="SGD">🇸🇬 SGD — Singapore Dollar</option>
+          <option value="HKD">🇭🇰 HKD — Hong Kong Dollar</option>
+          <option value="NZD">🇳🇿 NZD — New Zealand Dollar</option>
+          <option value="ZAR">🇿🇦 ZAR — South African Rand</option>
+          <option value="AED">🇦🇪 AED — UAE Dirham</option>
+        </select>
+        <span id="fxNote" style="font-size:11.5px;color:var(--muted);display:none">Each transaction will be converted at its exact historical rate via Frankfurter API. Your expense data is never sent — only the date and currency are queried.</span>
+      </div>
+      <div id="prevWrap" style="overflow-x:auto;margin-bottom:16px;border:1px solid var(--border);border-radius:6px"></div>
+      <div style="display:flex;gap:8px">
+        <button class="btn pri" onclick="doImport()">✓ Import This File</button>
+        <button class="btn ghost" onclick="skipFile()">Skip This File</button>
+        <button class="btn ghost" onclick="cancelAll()" style="margin-left:auto;color:var(--muted)">Cancel All</button>
+      </div>
+    </div>
+  </div>
+  <div class="steps">
+    <div class="sc"><div class="sn">01</div><strong>Export from your bank</strong><p>Log in, go to transactions, choose a date range, and download as CSV. Do this for each account.</p></div>
+    <div class="sc"><div class="sn">02</div><strong>Upload all at once</strong><p>Drop all your CSV files together. The app walks through mapping each bank's columns one by one.</p></div>
+    <div class="sc"><div class="sn">03</div><strong>Review, tag &amp; export</strong><p>All transactions merge chronologically. Edit, assign projects, mark reviewed, then export to Excel.</p></div>
+  </div>
+</div>
+
+<!-- EXPENSES -->
+<div class="panel" id="tab-expenses">
+  <div class="sh">
+    <h2>Expenses</h2>
+    <div class="shr">
+      <button class="btn ghost btn-sm hidden" id="btnPend" onclick="togPend()">Show Pending Only</button>
+      <button class="btn ghost btn-sm" onclick="openManual()">+ Add Manually</button>
+    </div>
+  </div>
+  <div id="progRow" class="prog hidden">
+    <span style="font-weight:600;white-space:nowrap">Review Progress</span>
+    <div class="pb"><div class="pbf" id="pbf" style="width:0"></div></div>
+    <span id="pbt" style="color:var(--muted);white-space:nowrap"></span>
+  </div>
+  <div class="fbar">
+    <input type="text" id="fS" placeholder="🔍 Search…" oninput="renderT()">
+    <select id="fC" onchange="renderT()"><option value="">All Categories</option></select>
+    <select id="fP" onchange="renderT()"><option value="">All Projects</option></select>
+    <label style="font-size:11.5px;color:var(--muted);font-weight:500;white-space:nowrap">From</label>
+    <input type="date" id="fFrom" onchange="renderT()" style="width:130px">
+    <label style="font-size:11.5px;color:var(--muted);font-weight:500;white-space:nowrap">To</label>
+    <input type="date" id="fTo" onchange="renderT()" style="width:130px">
+    <button class="btn ghost btn-sm" onclick="clearDates()">Clear dates</button>
+  </div>
+  <div id="tw"></div>
+</div>
+
+<!-- SUMMARY -->
+<div class="panel" id="tab-summary">
+  <div class="sh">
+    <h2>Summary</h2>
+    <div class="shr">
+      <label style="font-size:11.5px;color:var(--muted);font-weight:500">From</label>
+      <input type="date" id="sFrom" onchange="renderSum()" style="padding:6px 10px;border:1px solid var(--border);border-radius:4px;font-family:'Inter',sans-serif;font-size:12px">
+      <label style="font-size:11.5px;color:var(--muted);font-weight:500">To</label>
+      <input type="date" id="sTo" onchange="renderSum()" style="padding:6px 10px;border:1px solid var(--border);border-radius:4px;font-family:'Inter',sans-serif;font-size:12px">
+      <button class="btn ghost btn-sm" onclick="document.getElementById('sFrom').value='';document.getElementById('sTo').value='';renderSum()">Clear</button>
+      <button class="btn pri" onclick="openM('mExport')">⬇ Export Excel</button>
+    </div>
+  </div>
+  <div id="sumWrap"></div>
+</div>
+
+<!-- CONTACTS -->
+<div class="panel" id="tab-contacts">
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px">
+    <div>
+      <div class="sh"><h2>Projects</h2><button class="btn pri btn-sm" onclick="openM('mProj')">+ Add</button></div>
+      <div class="lp" id="lpP"></div>
+    </div>
+    <div>
+      <div class="sh"><h2>Contacts</h2><button class="btn pri btn-sm" onclick="openM('mCont')">+ Add</button></div>
+      <div class="lp" id="lpC"></div>
+    </div>
+    <div>
+      <div class="sh"><h2>Meeting Purposes</h2><button class="btn pri btn-sm" onclick="openM('mPurp')">+ Add</button></div>
+      <div class="lp" id="lpPu"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="overlay" id="mProj" onclick="bgC(event,'mProj')">
+  <div class="modal"><h3>Add Project</h3>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="field"><label>Project Name</label><input id="p_n" placeholder="e.g. Client Alpha — Q2 Campaign"></div>
+      <div class="field"><label>Notes (optional)</label><input id="p_d" placeholder="e.g. Marketing retainer"></div>
+    </div>
+    <div class="mft"><button class="btn ghost" onclick="closeM('mProj')">Cancel</button><button class="btn pri" onclick="addProj()">Add Project</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="mCont" onclick="bgC(event,'mCont')">
+  <div class="modal"><h3>Add Contact</h3>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="field"><label>Full Name</label><input id="c_n" placeholder="e.g. Jane Smith"></div>
+      <div class="field"><label>Company / Role (optional)</label><input id="c_r" placeholder="e.g. CEO, Acme Corp"></div>
+    </div>
+    <div class="mft"><button class="btn ghost" onclick="closeM('mCont')">Cancel</button><button class="btn pri" onclick="addCont()">Add Contact</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="mPurp" onclick="bgC(event,'mPurp')">
+  <div class="modal"><h3>Add Meeting Purpose</h3>
+    <div class="field"><label>Label</label><input id="pu_n" placeholder="e.g. Board Meeting"></div>
+    <div class="mft"><button class="btn ghost" onclick="closeM('mPurp')">Cancel</button><button class="btn pri" onclick="addPurp()">Add Purpose</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="mMan" onclick="bgC(event,'mMan')">
+  <div class="modal"><h3>Add Expense Manually</h3>
+    <div class="mgrid2">
+      <div class="field"><label>Date</label><input type="date" id="m_dt"></div>
+      <div class="field"><label>Amount ($)</label><input type="number" id="m_am" step="0.01" placeholder="0.00"></div>
+      <div class="field" style="grid-column:1/-1"><label>Expense Title</label><input id="m_ti" placeholder="e.g. Meal at Nobu Restaurant"></div>
+      <div class="field"><label>Card / Account</label><input id="m_ca" placeholder="e.g. Amex ending 4242"></div>
+      <div class="field"><label>Category</label><select id="m_ct"></select></div>
+      <div class="field"><label>Project</label><select id="m_pr"></select></div>
+      <div class="field" style="grid-column:1/-1"><label>Contacts (select one or more)</label>
+        <select id="m_co" onchange="addManualContact()"><option value="">— Add contact —</option></select>
+        <div id="m_co_tags" class="tag-wrap" style="margin-top:6px"></div>
+      </div>
+      <div class="field"><label>Meeting Purpose</label><select id="m_pu"></select></div>
+      <div class="field" style="grid-column:1/-1"><label>Notes</label><input id="m_no" placeholder="Optional notes…"></div>
+    </div>
+    <div class="mft"><button class="btn ghost" onclick="closeM('mMan')">Cancel</button><button class="btn pri" onclick="saveMan()">Add Expense</button></div>
+  </div>
+</div>
+
+<!-- EXPORT MODAL -->
+<div class="overlay" id="mExport" onclick="bgC(event,'mExport')">
+  <div class="modal"><h3>Export Report</h3>
+    <p style="color:var(--muted);font-size:12.5px;margin-bottom:16px">Choose a date range (leave blank to export all data).</p>
+    <div class="field" style="margin-bottom:14px">
+      <label style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);display:block;margin-bottom:5px">Report Title</label>
+      <input id="ex_title" type="text" placeholder="e.g. 2026 Business Expenses — Rossi Consulting" style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:4px;font-family:'Inter',sans-serif;font-size:13px;color:var(--ink);background:white">
+      <div style="font-size:11px;color:var(--muted);margin-top:4px">This title will appear on every page of the PDF and at the top of the Excel workbook.</div>
+    </div>
+    <div class="dr-row"><label>From</label><input type="date" id="ex_from"></div>
+    <div class="dr-row"><label>To</label><input type="date" id="ex_to"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px">
+      <div style="padding:14px;background:var(--adim);border-radius:6px;border:1px solid var(--border)">
+        <div style="font-weight:600;font-size:12.5px;margin-bottom:6px">📊 Excel Workbook</div>
+        <div style="font-size:11.5px;color:var(--muted);margin-bottom:12px;line-height:1.6">All Months ledger · Category Summary · One tab per project. Dynamic formulas.</div>
+        <button class="btn pri" style="width:100%" onclick="doExportExcel()">⬇ Download Excel</button>
+      </div>
+      <div style="padding:14px;background:var(--adim);border-radius:6px;border:1px solid var(--border)">
+        <div style="font-weight:600;font-size:12.5px;margin-bottom:6px">📄 PDF Report</div>
+        <div style="font-size:11.5px;color:var(--muted);margin-bottom:12px;line-height:1.6">Landscape · Monthly ledger · By category · By project. Print-ready.</div>
+        <button class="btn pri" style="width:100%" onclick="doExportPDF()">⬇ Download PDF</button>
+      </div>
+    </div>
+    <div class="mft"><button class="btn ghost" onclick="closeM('mExport')">Close</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="mRaw" onclick="bgC(event,'mRaw')">
+  <div class="modal" style="max-width:480px">
+    <h3 style="margin-bottom:12px">Original Bank Statement Line</h3>
+    <div id="rawContent" style="font-family:monospace;font-size:12.5px;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:14px 16px;word-break:break-all;color:var(--ink);line-height:1.7"></div>
+    <p style="font-size:11.5px;color:var(--muted);margin-top:10px">This is the raw description exactly as it appeared in your CSV.</p>
+    <div class="mft"><button class="btn ghost" onclick="closeM('mRaw')">Close</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────────────────
+const S={
+  expenses:[],
+  projects:['General Business','Operations'],
+  contacts:[],
+  purposes:['Business Development','Market Research','Candidate Interview','Client Meeting','Internal Meeting'],
+  pendOnly:false,
+};
+
+// ── CATEGORIES ─────────────────────────────────────────────────────────────
+const CATS=[
+  'Air / Train Travel',
+  'Car Service / Rental',
+  'Car Expenses',
+  'Hotel',
+  'In-house Work Meal',
+  'Dining Out Work Meal',
+  'Subscriptions',
+  'Services (Consulting / Business)',
+  'Office Maintenance',
+  'Office Supplies',
+  'Telecom',
+  'Office Equipment / IT',
+  'Shipping',
+  'Education / Conference',
+  'Utilities',
+  'Office Rent',
+  'Cleaning',
+  'Fixed - Consulting / Business',
+  'Professional Services (Legal, CPA, etc.)',
+  'Marketing',
+  'Repairs and Maintenance',
+  'Charity',
+  'Loan Interest',
+  'Refund / Credit',
+  'Other / Uncategorized',
+];
+
+// ── AUTO-CATEGORIZE RULES (order matters — specific before general) ─────────
+const RULES=[
+  ['In-house Work Meal',    ['uber eats','ubereats','uber *eats','uber*eats','doordash','seamless','grubhub','caviar delivery','postmates','instacart','freshdirect','amazon fresh','door dash','trader joe','trader joes']],
+  ['Air / Train Travel',    ['travel','airline','airways','air france','american airlines','delta air','united air','jetblue','southwest','lufthansa','british airways','emirates','klm','air canada','virgin atlantic','spirit air','frontier air','alaska air','amtrak','eurostar','ryanair','easyjet','wizz air','thalys','sun country']],
+  ['Car Service / Rental',  ['uber','lyft',' taxi','hertz','avis','budget rent','enterprise rent','national car','dollar rent','thrifty car','zipcar','carmel car','blacklane','gett ','via ride','spothero','parking','creative mobil']],
+  ['Car Expenses',          ['tesla','car payment','auto loan','car lease','vehicle lease','ez pass','ezpass','ipass','fastrak','toll ']],
+  ['Hotel',                 ['hotel','marriott','hilton','hyatt','westin','sheraton','w hotel','four seasons','ritz-carl','intercontinental','holiday inn','best western','airbnb','vrbo','suites','resort','motel']],
+  ['Dining Out Work Meal',  ['restaurant','bistro','brasserie','grill','steakhouse','sushi','ramen','taqueria','pizza','burger','diner','eatery','tavern','chophouse','nobu','gramercy','chipotle','sweetgreen','shake shack']],
+  // Subscriptions = recurring software/SaaS
+  ['Subscriptions',         ['netflix','spotify','hulu','disney+','apple music','adobe','dropbox','slack','zoom','microsoft 365','office 365','google workspace','google one','notion','figma','github','digitalocean','mailchimp','hubspot','salesforce','quickbooks','xero','asana','monday.com','linear','loom','webflow','squarespace','wix','shopify','stripe','twilio','aws','heroku','vercel']],
+  // Telecom = phone, internet, wifi
+  ['Telecom',               ['verizon','at&t','t-mobile','tmobile','sprint','comcast','xfinity','spectrum','cox comm','wireless','telecom','wifi bill','internet bill','phone bill','optimum','fios','starlink']],
+  ['Office Supplies',       ['cvs','walgreens','rite aid','staples','office depot','officemax','toner','ink cartridge','paper supply']],
+  ['Office Equipment / IT', ['apple store','best buy','microsoft store','dell ','lenovo','hp inc','newegg','b&h photo','adorama']],
+  ['Shipping',              ['fedex','ups store','usps','dhl','shipping','postage','stamps.com','shipbob']],
+  ['Education / Conference',['udemy','coursera','linkedin learning','eventbrite','seminar','workshop','training fee','conference fee']],
+  ['Professional Services (Legal, CPA, etc.)',['law firm','attorney','accountant',' cpa ','notary','legal fee','advisory fee']],
+  ['Marketing',             ['facebook ads','google ads','meta ads','instagram ads','linkedin ads','hootsuite','canva','shutterstock','getty images']],
+  ['Office Rent',           ['rent payment','office lease','wework','regus','industrious','coworking']],
+  ['Cleaning',              ['cleaning service','maid service','jan pro','molly maid','custodial']],
+  ['Utilities',             ['con ed','coned','pge','national grid','electric bill','gas bill','water bill','utility bill']],
+  ['Charity',               ['charity','donation','gofundme','nonprofit','united way','red cross']],
+  ['Loan Interest',         ['loan interest','interest charge','finance charge']],
+];
+
+function guessCat(d){
+  if(!d)return'Other / Uncategorized';
+  const l=d.toLowerCase();
+  for(const[cat,kws]of RULES)for(const k of kws)if(l.includes(k))return cat;
+  return'Other / Uncategorized';
+}
+// Known brand → clean name map
+const BRAND_NAMES={
+  // Airlines
+  'american airlines':'American Airlines','delta':'Delta Airlines','united airlines':'United Airlines',
+  'jetblue':'JetBlue','southwest':'Southwest Airlines','lufthansa':'Lufthansa',
+  'british airways':'British Airways','emirates':'Emirates','air france':'Air France',
+  'klm':'KLM','air canada':'Air Canada','virgin atlantic':'Virgin Atlantic',
+  'spirit airlines':'Spirit Airlines','frontier airlines':'Frontier Airlines',
+  'alaska airlines':'Alaska Airlines','ryanair':'Ryanair','easyjet':'easyJet',
+  'amtrak':'Amtrak','eurostar':'Eurostar',
+  // Ground transport
+  // Ground transport — Creative Mobil is a Boston taxi company
+  'creative mobil':'Boston Taxi',
+  'uber eats':'Uber Eats','uber *eats':'Uber Eats','uber*eats':'Uber Eats','ubereats':'Uber Eats','doordash':'DoorDash','grubhub':'Grubhub',
+  'seamless':'Seamless','instacart':'Instacart','postmates':'Postmates',
+  // Ground transport
+  'uber':'Uber','lyft':'Lyft','hertz':'Hertz','avis':'Avis','enterprise':'Enterprise',
+  'national car':'National Car Rental','zipcar':'Zipcar','budget rent a car':'Budget',
+  // Hotels
+  'marriott':'Marriott','hilton':'Hilton','hyatt':'Hyatt','westin':'Westin',
+  'sheraton':'Sheraton','four seasons':'Four Seasons','ritz carlton':'Ritz-Carlton',
+  'intercontinental':'InterContinental','holiday inn':'Holiday Inn','airbnb':'Airbnb',
+  // Subscriptions / software
+  'netflix':'Netflix','spotify':'Spotify','adobe':'Adobe','dropbox':'Dropbox',
+  'slack':'Slack','zoom':'Zoom','notion':'Notion','figma':'Figma','github':'GitHub',
+  'hubspot':'HubSpot','salesforce':'Salesforce','quickbooks':'QuickBooks',
+  'xero':'Xero','asana':'Asana','monday':'Monday.com','linear':'Linear',
+  'loom':'Loom','webflow':'Webflow','squarespace':'Squarespace','shopify':'Shopify',
+  'microsoft':'Microsoft','google workspace':'Google Workspace','aws':'AWS',
+  'digitalocean':'DigitalOcean','heroku':'Heroku','vercel':'Vercel',
+  // Telecom
+  'verizon':'Verizon','at&t':'AT&T','t-mobile':'T-Mobile','comcast':'Comcast',
+  'xfinity':'Xfinity','spectrum':'Spectrum','optimum':'Optimum','fios':'Fios','starlink':'Starlink',
+  // Office / retail
+  'cvs':'CVS','walgreens':'Walgreens','staples':'Staples','office depot':'Office Depot',
+  'best buy':'Best Buy','apple':'Apple Store','amazon':'Amazon',
+  // Car
+  'tesla':'Tesla','ezpass':'E-ZPass','ez pass':'E-ZPass','fastrak':'FasTrak',
+  // Shipping
+  'fedex':'FedEx','ups':'UPS','usps':'USPS','dhl':'DHL',
+  // Food chains
+  'trader joe':'Trader Joe\'s','trader joes':'Trader Joe\'s',
+  'starbucks':'Starbucks','dunkin':'Dunkin\'','mcdonalds':'McDonald\'s',
+  'nobu':'Nobu','gramercy':'Gramercy Tavern',
+};
+
+function cleanMerchant(raw){
+  // Remove transaction codes: long digit strings, ref numbers, location codes
+  let s=raw
+    .replace(/\b[A-Z0-9]{8,}\b/g,'')       // remove long all-caps codes
+    .replace(/\b\d{3,}\b/g,'')              // remove standalone numbers
+    .replace(/#\S+/g,'')                    // remove #codes
+    .replace(/\*+\S*/g,'')                  // remove *codes
+    .replace(/\s{2,}/g,' ')
+    .trim();
+  // Title-case it
+  return s.split(' ').map(w=>w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()).join(' ').trim();
+}
+
+function findBrand(raw){
+  const l=raw.toLowerCase();
+  // Exact brand map lookup — longest match wins
+  const matches=Object.entries(BRAND_NAMES).filter(([k])=>l.includes(k)).sort((a,b)=>b[0].length-a[0].length);
+  return matches.length?matches[0][1]:null;
+}
+
+// Train brands — these get "Train" suffix not "Flight"
+const TRAIN_BRANDS=new Set(['amtrak','eurostar','thalys','via rail','thameslink','avanti','gwr','lner','crosscountry']);
+// Airline brands — explicitly airlines only
+const AIRLINE_BRANDS=new Set(['american airlines','delta','united airlines','jetblue','southwest','lufthansa','british airways','emirates','klm','air canada','virgin atlantic','spirit airlines','frontier airlines','alaska airlines','ryanair','easyjet','wizz air','sun country','air france']);
+// Food/restaurant brands — always get "Meal" suffix
+const FOOD_BRANDS=new Set(['nobu','gramercy tavern','chipotle','sweetgreen','shake shack','starbucks','dunkin','mcdonalds']);
+
+function guessTitle(raw,cat){
+  const brand=findBrand(raw);
+  const merchant=brand||cleanMerchant(raw);
+  const l=raw.toLowerCase();
+
+  switch(cat){
+    case 'Air / Train Travel':{
+      // Check if it's specifically a train brand
+      const isTrain=TRAIN_BRANDS.has(Object.keys(BRAND_NAMES).find(k=>l.includes(k)&&TRAIN_BRANDS.has(k))||'');
+      if(isTrain||l.includes('amtrak')||l.includes('eurostar')||l.includes('thalys'))
+        return`${brand||cleanMerchant(raw)} — Train`;
+      if(brand)return`${brand} — Flight`;
+      return`Flight — ${merchant}`;
+    }
+    case 'Hotel':
+      return`${merchant} — Hotel`;
+    case 'Car Service / Rental':
+      if(l.includes('lyft'))return'Lyft — Ride';
+      if(l.includes('uber'))return'Uber — Ride';
+      if(l.includes('parking')||l.includes('spothero'))return`Parking — ${merchant}`;
+      return`${merchant} — Ride`;
+    case 'Car Expenses':
+      if(l.includes('tesla'))return'Tesla — Car Payment';
+      if(l.includes('toll')||l.includes('ezpass')||l.includes('ez pass')||l.includes('fastrak'))return`Toll — ${merchant}`;
+      if(l.includes('parking'))return`Parking — ${merchant}`;
+      return`Car — ${merchant}`;
+    case 'Dining Out Work Meal':
+      return`${merchant} — Meal`;
+    case 'In-house Work Meal':
+      if(l.includes('uber eats')||l.includes('ubereats')||l.includes('uber *eats')||l.includes('uber*eats'))return'Uber Eats — Delivery';
+      if(l.includes('trader joe'))return"Trader Joe's";
+      if(brand)return`${brand} — Delivery`;
+      return`${merchant} — Delivery`;
+    case 'Subscriptions':
+      return`${merchant} — Subscription`;
+    case 'Telecom':
+      return`${merchant} — Bill`;
+    case 'Office Supplies':
+      return`Office Supplies — ${merchant}`;
+    case 'Office Equipment / IT':
+      return`Equipment — ${merchant}`;
+    case 'Shipping':
+      return`Shipping — ${merchant}`;
+    case 'Professional Services (Legal, CPA, etc.)':
+      return`Professional Fee — ${merchant}`;
+    case 'Office Rent':
+      return`Office Rent — ${merchant}`;
+    case 'Utilities':
+      return`Utilities — ${merchant}`;
+    case 'Marketing':
+      return`Marketing — ${merchant}`;
+    default:
+      return merchant||raw;
+  }
+}
+
+// ── CSV MULTI-FILE QUEUE ───────────────────────────────────────────────────
+let queue=[],raws=[],hdrs=[],cmap={};
+function spl(l){const o=[];let c='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(ch==='"'){q=!q;continue}if(ch===','&&!q){o.push(c.trim());c='';continue}c+=ch}o.push(c.trim());return o}
+function onCSV(e){const files=[...e.target.files];if(!files.length)return;loadFilesIntoQueue(files);e.target.value=''}
+function dzO(e){e.preventDefault();document.getElementById('dz').classList.add('over')}
+function dzL(){document.getElementById('dz').classList.remove('over')}
+function dzD(e){e.preventDefault();dzL();const files=[...e.dataTransfer.files].filter(f=>f.name.match(/\.(csv|txt)$/i));if(files.length)loadFilesIntoQueue(files)}
+
+function loadFilesIntoQueue(files){
+  let loaded=0;
+  files.forEach(f=>{
+    const r=new FileReader();
+    r.onload=ev=>{const entry=parseToEntry(ev.target.result,f.name);if(entry)queue.push(entry);loaded++;if(loaded===files.length){renderQueueBar();processNext();}};
+    r.readAsText(f);
+  });
+}
+function parseToEntry(txt,name){
+  const lines=txt.split(/\r?\n/).map(l=>l.trim()).filter(l=>l&&l.replace(/,/g,'').trim());
+  if(lines.length<2)return null;
+  let bi=0,bs=0;
+  lines.forEach((l,i)=>{const n=spl(l).filter(c=>c).length;if(n>bs){bs=n;bi=i}});
+  const h=spl(lines[bi]);
+  const rows=lines.slice(bi+1).map(l=>{const v=spl(l);const o={};h.forEach((hh,i)=>o[hh]=(v[i]||'').trim());return o}).filter(r=>Object.values(r).some(v=>v));
+  const find=(...hints)=>h.find(hh=>hints.some(ht=>hh.toLowerCase().includes(ht)))||'';
+  return{name,hdrs:h,raws:rows,cmap:{date:find('date','posted','transaction date','trans date'),desc:find('description','memo','merchant','payee','details','name','narrative'),amount:find('amount','debit','charge','withdrawal','transaction amount','sum'),account:find('account','card','source','bank')}};
+}
+function renderQueueBar(){
+  const bar=document.getElementById('queueBar'),pills=document.getElementById('queuePills');
+  if(!queue.length){bar.classList.add('hidden');return}
+  bar.classList.remove('hidden');
+  pills.innerHTML=queue.map((f,i)=>`<span style="padding:3px 10px;border-radius:20px;font-size:11px;font-weight:500;background:${i===0?'var(--accent)':'var(--adim)'};color:${i===0?'#f0ede6':'var(--ink2)'};border:1px solid ${i===0?'var(--accent)':'var(--border)'}">${i===0?'▶ ':''}${f.name}</span>`).join('');
+}
+function processNext(){
+  if(!queue.length){document.getElementById('mapSec').classList.add('hidden');document.getElementById('queueBar').classList.add('hidden');return}
+  const cur=queue[0];hdrs=cur.hdrs;raws=cur.raws;cmap=cur.cmap;
+  document.getElementById('mapTitle').textContent=`Map columns — ${cur.name}`;
+  document.getElementById('mapCounter').textContent=queue.length>1?`File 1 of ${queue.length} queued`:'';
+  renderMapper();renderPrev();document.getElementById('mapSec').classList.remove('hidden');renderQueueBar();
+}
+function renderMapper(){
+  const opts=sel=>['',...hdrs].map(h=>`<option value="${h}"${h===sel?' selected':''}>${h||'— Skip —'}</option>`).join('');
+  document.getElementById('mapGrid').innerHTML=[{k:'date',l:'Date'},{k:'desc',l:'Description'},{k:'amount',l:'Amount'},{k:'account',l:'Account / Card (optional)'}].map(f=>`<div class="field"><label>${f.l}</label><select onchange="cmap['${f.k}']=this.value">${opts(cmap[f.k])}</select></div>`).join('');
+}
+function renderPrev(){
+  const p=raws.slice(0,5);
+  const ths=hdrs.map(h=>`<th style="background:var(--ink);color:#f0ede6;padding:7px 10px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;white-space:nowrap">${h}</th>`).join('');
+  const trs=p.map(r=>`<tr>${hdrs.map(h=>`<td style="padding:6px 10px;font-size:11.5px;border-bottom:1px solid var(--border)">${r[h]||''}</td>`).join('')}</tr>`).join('');
+  document.getElementById('prevWrap').innerHTML=`<p style="font-size:11px;color:var(--muted);padding:7px 10px 3px">First 5 rows of <strong>${queue[0]?.name||''}</strong>:</p><table style="width:100%;border-collapse:collapse"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>`;
+}
+// ── FX RATE CACHE (persists across imports in the same session) ────────────
+const fxCache={};  // key: "YYYY-MM-DD:EUR" → rate number
+
+async function fetchRate(dateYMD, currency){
+  if(currency==='USD')return 1;
+  const key=`${dateYMD}:${currency}`;
+  if(fxCache[key])return fxCache[key];
+  try{
+    const res=await fetch(`https://api.frankfurter.app/${dateYMD}?from=${currency}&to=USD`);
+    if(!res.ok)throw new Error('FX fetch failed');
+    const data=await res.json();
+    const rate=data.rates?.USD;
+    if(!rate)throw new Error('No USD rate in response');
+    fxCache[key]=rate;
+    return rate;
+  } catch(e){
+    console.warn(`FX rate fetch failed for ${key}:`,e.message);
+    return null; // will be flagged as unconverted
+  }
+}
+
+async function doImport(){
+  const{date,desc,amount,account}=cmap;
+  if(!date||!desc||!amount){toast('Please map Date, Description, and Amount');return}
+
+  const currency=document.getElementById('importCurrency').value;
+  const bankLabel=(document.getElementById('bankLabel').value||'').trim();
+  const negIsExpense=document.getElementById('negIsExpense').checked; // true = negative means expense (default)
+  const needsFX=(currency!=='USD');
+
+  const validRows=[];
+  raws.forEach(row=>{
+    const d=row[desc]||'';
+    let amtStr=(row[amount]||'').trim();
+    // Handle parentheses negatives: (1,234.56) → -1234.56
+    const isParenNeg=/^\(.*\)$/.test(amtStr);
+    if(isParenNeg)amtStr='-'+amtStr.slice(1,-1);
+    // Handle trailing minus: 1234.56- → -1234.56
+    if(/[0-9]-$/.test(amtStr))amtStr='-'+amtStr.slice(0,-1);
+    // Strip currency symbols, commas, spaces
+    amtStr=amtStr.replace(/[^0-9.\-]/g,'');
+    const rawA=parseFloat(amtStr);
+    if(!d&&isNaN(rawA))return;
+    if(isNaN(rawA)||rawA===0)return;
+    validRows.push({row,d,rawA});
+  });
+
+  if(!validRows.length){
+    const sample=raws.slice(0,3).map(r=>row=>r[amount]||'(empty)');
+    toast(`No valid rows found — check that the Amount column is mapped correctly`);
+    return;
+  }
+
+  // If foreign currency: collect unique dates, fetch all rates in parallel
+  let rateMap={};  // dateYMD → rate
+  if(needsFX){
+    // Show loading state
+    const btn=document.querySelector('#mapSec .btn.pri');
+    if(btn){btn.textContent='⏳ Fetching exchange rates…';btn.disabled=true;}
+
+    // Deduplicate dates
+    const uniqueDates=[...new Set(validRows.map(({row})=>toYMD(row[date])||'').filter(Boolean))];
+    toast(`Fetching ${uniqueDates.length} historical ${currency}/USD rate${uniqueDates.length!==1?'s':''}…`);
+
+    // Fetch all in parallel — one call per unique date
+    await Promise.all(uniqueDates.map(async ymd=>{
+      const rate=await fetchRate(ymd,currency);
+      if(rate)rateMap[ymd]=rate;
+    }));
+
+    if(btn){btn.textContent='✓ Import This File';btn.disabled=false;}
+  }
+
+  // Now build expenses
+  let n=0, fxFailed=0;
+  validRows.forEach(({row,d,rawA})=>{
+    // negIsExpense=true means negative=expense, positive=refund (Chase, Amex style)
+    // negIsExpense=false means negative=refund, positive=expense (BofA style)
+    const isRefund=negIsExpense ? rawA>0 : rawA<0;
+    const absAmt=Math.abs(rawA);
+    const dateYMD=toYMD(row[date]||'');
+    const cat=guessCat(d);
+
+    let amountUSD=absAmt;
+    let fxRate=1;
+    let fxConverted=false;
+
+    if(needsFX){
+      const rate=rateMap[dateYMD];
+      if(rate){
+        fxRate=rate;
+        amountUSD=parseFloat((absAmt*rate).toFixed(2));
+        fxConverted=true;
+      } else {
+        fxFailed++;
+        // Store original, flag for manual review
+      }
+    }
+
+    S.expenses.push({
+      id:uid(),
+      date:row[date]||'',
+      raw:d,
+      title:guessTitle(d,cat),
+      amount:amountUSD,
+      originalAmount:needsFX?absAmt:null,
+      originalCurrency:needsFX?currency:null,
+      fxRate:needsFX?fxRate:null,
+      fxConverted:needsFX?fxConverted:null,
+      isRefund,
+      account:(bankLabel&&row[account])?`${bankLabel} ${row[account]}`:row[account]||bankLabel||'',
+      category:cat,  // keep original category even for refunds so SUMIFS works correctly
+      project:'General Business',
+      contacts:[],purpose:'',notes:'',reviewed:false,
+    });
+    n++;
+  });
+
+  const fname=queue[0]?.name||'file';
+  queue.shift();
+  raws=[];hdrs=[]; // reset before processNext loads the next file's data
+
+  let msg=`✓ ${n} rows from ${fname}`;
+  if(needsFX) msg+=` (converted from ${currency})`;
+  if(fxFailed) msg+=` — ⚠ ${fxFailed} rows couldn't be converted (no rate found)`;
+  if(queue.length){toast(msg+` — ${queue.length} file(s) remaining`,true);processNext();}
+  else{toast(msg,true);document.getElementById('mapSec').classList.add('hidden');document.getElementById('queueBar').classList.add('hidden');syncF();goTab('expenses');}
+}
+function skipFile(){const n=queue[0]?.name;queue.shift();toast(`Skipped ${n}`);if(queue.length)processNext();else{document.getElementById('mapSec').classList.add('hidden');document.getElementById('queueBar').classList.add('hidden');}}
+function cancelAll(){queue=[];raws=[];hdrs=[];document.getElementById('mapSec').classList.add('hidden');document.getElementById('queueBar').classList.add('hidden');toast('Cancelled')}
+
+// ── DATE UTILS ─────────────────────────────────────────────────────────────
+function parseDate(d){
+  if(!d)return 0;
+  const t=Date.parse(d);if(!isNaN(t))return t;
+  const m=d.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+  if(m){const y=m[3].length===2?'20'+m[3]:m[3];return Date.parse(`${y}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`);}
+  return 0;
+}
+function toYMD(d){
+  const t=parseDate(d);if(!t)return'';
+  const dt=new Date(t);return`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+}
+function fmtM(ym){const[y,m]=ym.split('-');return['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][parseInt(m)-1]+' '+y}
+
+// ── RENDER TABLE ───────────────────────────────────────────────────────────
+function renderT(){
+  const srch=(document.getElementById('fS').value||'').toLowerCase();
+  const fc=document.getElementById('fC').value;
+  const fp=document.getElementById('fP').value;
+  const fFrom=document.getElementById('fFrom').value;
+  const fTo=document.getElementById('fTo').value;
+
+  let rows=S.expenses.filter(e=>{
+    if(S.pendOnly&&e.reviewed)return false;
+    if(srch&&![e.title,e.raw,e.category,e.project,...(e.contacts||[])].join(' ').toLowerCase().includes(srch))return false;
+    if(fc&&e.category!==fc)return false;
+    if(fp&&e.project!==fp)return false;
+    const ed=parseDate(e.date);
+    if(fFrom&&ed&&ed<parseDate(fFrom))return false;
+    if(fTo&&ed&&ed>parseDate(fTo)+86399999)return false;
+    return true;
+  });
+  rows.sort((a,b)=>parseDate(a.date)-parseDate(b.date));
+
+  const tot=S.expenses.length,rev=S.expenses.filter(e=>e.reviewed).length;
+  if(tot>0){
+    document.getElementById('progRow').classList.remove('hidden');
+    document.getElementById('btnPend').classList.remove('hidden');
+    const pct=Math.round(rev/tot*100);
+    document.getElementById('pbf').style.width=pct+'%';
+    document.getElementById('pbt').textContent=`${rev} of ${tot} reviewed (${pct}%)`;
+  } else {document.getElementById('progRow').classList.add('hidden');document.getElementById('btnPend').classList.add('hidden');}
+
+  const w=document.getElementById('tw');
+  if(!S.expenses.length){w.innerHTML=`<div class="empty"><div class="empty-icon">📋</div><h3>No expenses yet</h3><p>Upload a bank statement to get started</p></div>`;return}
+  if(!rows.length){w.innerHTML=`<div class="empty"><div class="empty-icon">🔍</div><h3>No results</h3><p>Try adjusting your filters</p></div>`;return}
+
+  const po='<option value="">— None —</option>'+S.projects.map(p=>`<option value="${x(p)}">${x(p)}</option>`).join('');
+  const puo='<option value="">— None —</option>'+S.purposes.map(p=>`<option value="${x(p)}">${x(p)}</option>`).join('');
+
+  // Column widths (fixed layout, no scroll)
+  // Date|Account|Title|Category|Project|Contacts|Purpose|Amount|Notes|Actions
+  const colW=['80px','100px','160px','150px','120px','130px','130px','80px','110px','90px'];
+
+  const trs=rows.map(e=>{
+    const contacts=e.contacts||[];
+    const contOptions='<option value="">— Add —</option>'+S.contacts.map(c=>`<option value="${x(c.name)}">${x(c.name)}${c.role?' — '+c.role:''}</option>`).join('');
+    const contTags=contacts.map((cName,i)=>{
+      const full=S.contacts.find(c=>c.name===cName);
+      const nameSpan=`<span>${x(cName)}${full&&full.role?` <span style="color:var(--muted);font-size:9.5px">(${x(full.role)})</span>`:''}</span>`;
+      return`<span class="tag">${nameSpan}<span class="tag-x" onclick="removeContact('${e.id}',${i})">×</span></span>`;
+    }).join('');
+    return`<tr class="${e.isRefund?'refund-row':e.reviewed?'':'pend'}" id="er-${e.id}">
+      <td><input class="ci" value="${x(e.date)}" onchange="upd('${e.id}','date',this.value)" style="width:100%"></td>
+      <td><input class="ci" value="${x(e.account)}" onchange="upd('${e.id}','account',this.value)" placeholder="Account…" style="width:100%"></td>
+      <td style="white-space:normal;vertical-align:top"><textarea class="ci" rows="1" onchange="upd('${e.id}','title',this.value)" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'" style="width:100%;resize:none;overflow:hidden;line-height:1.4;white-space:pre-wrap;word-break:break-word">${x(e.title)}</textarea></td>
+      <td><select class="ci" onchange="upd('${e.id}','category',this.value)" style="width:100%">${CATS.map(c=>`<option value="${x(c)}"${c===e.category?' selected':''}>${x(c)}</option>`).join('')}</select></td>
+      <td><select class="ci" onchange="upd('${e.id}','project',this.value)" style="width:100%">${po.replace(`value="${x(e.project)}"`,`value="${x(e.project)}" selected`)}</select></td>
+      <td>
+        <div class="tag-wrap">
+          ${contTags}
+          <input class="tag-add-input" list="contacts-list-${e.id}" placeholder="Add contact…" autocomplete="off"
+            style="font-size:10.5px;padding:2px 6px;border:1px dashed var(--rule);border-radius:3px;background:transparent;cursor:text;color:var(--accent2);width:110px;outline:none"
+            onkeydown="if(event.key==='Enter'){addContactToExpInput('${e.id}',this);event.preventDefault()}"
+            oninput="checkContactMatch('${e.id}',this)">
+          <datalist id="contacts-list-${e.id}">${S.contacts.map(c=>`<option value="${x(c.name)}">${x(c.name)}${c.role?' — '+c.role:''}</option>`).join('')}</datalist>
+        </div>
+      </td>
+      <td><select class="ci" onchange="upd('${e.id}','purpose',this.value)" style="width:100%">${puo.replace(`value="${x(e.purpose)}"`,`value="${x(e.purpose)}" selected`)}</select></td>
+      <td class="num ${e.isRefund?'refund':'expense'}">
+        ${e.isRefund?'−':''}$${parseFloat(e.amount||0).toFixed(2)}
+        ${e.originalCurrency&&e.originalCurrency!=='USD'?`<div style="font-size:9.5px;color:var(--muted);text-align:right;margin-top:1px">${e.originalCurrency} ${e.originalAmount?.toFixed(2)} @ ${e.fxRate?.toFixed(4)}</div>`:''}
+      </td>
+      <td><input class="ci" value="${x(e.notes)}" onchange="upd('${e.id}','notes',this.value)" placeholder="Notes…" style="width:100%"></td>
+      <td style="white-space:nowrap;text-align:center">
+        ${e.raw?`<button class="btn btn-sm ghost" onclick="showRaw('${e.id}')" style="margin-bottom:3px;font-size:10px;padding:2px 7px;color:var(--muted)" title="View original bank statement line">raw</button><br>`:''}
+        <button class="btn btn-sm ${e.reviewed?'ghost':'pri'}" onclick="togRev('${e.id}')">${e.reviewed?'✓':'Review'}</button>
+        <button class="btn btn-sm danger" onclick="delE('${e.id}')" style="margin-left:3px">✕</button>
+      </td>
+    </tr>`;
+  }).join('');
+
+  const totalExp=rows.filter(e=>!e.isRefund).reduce((s,e)=>s+parseFloat(e.amount||0),0);
+  const totalRef=rows.filter(e=>e.isRefund).reduce((s,e)=>s+parseFloat(e.amount||0),0);
+  const net=totalExp-totalRef;
+  const pending=rows.filter(e=>!e.reviewed).length;
+  const refCt=rows.filter(e=>e.isRefund).length;
+
+  const colgroup=colW.map(w=>`<col style="width:${w}">`).join('');
+
+  w.innerHTML=`<div class="tw"><table>
+    <colgroup>${colgroup}</colgroup>
+    <thead><tr>
+      <th>Date</th><th>Account</th><th>Expense Title</th><th>Category</th>
+      <th>Project</th><th>Contacts</th><th>Purpose</th>
+      <th style="text-align:right">Amount</th><th>Notes</th><th style="text-align:center">Actions</th>
+    </tr></thead>
+    <tbody>${trs}</tbody>
+    <tfoot><tr>
+      <td colspan="7" style="padding:7px 10px">
+        ${rows.length} row${rows.length!==1?'s':''}${S.expenses.length!==rows.length?` of ${S.expenses.length} total`:''}
+        ${refCt?` &nbsp;·&nbsp; <span style="color:var(--green)">${refCt} refund${refCt!==1?'s':''} (−$${totalRef.toFixed(2)})</span>`:''}
+        ${pending?` &nbsp;·&nbsp; <span style="color:var(--amber)">${pending} pending</span>`:''}
+      </td>
+      <td class="num" style="padding:7px 10px">
+        ${refCt?`<div style="font-size:9px;color:var(--muted);text-align:right">NET</div>`:''}
+        $${net.toFixed(2)}
+      </td>
+      <td colspan="2"></td>
+    </tr></tfoot>
+  </table></div>`;
+  // Auto-size all title textareas after render
+  document.querySelectorAll('textarea.ci').forEach(ta=>{ta.style.height='auto';ta.style.height=ta.scrollHeight+'px';});
+}
+
+function upd(id,f,v){const e=S.expenses.find(e=>e.id===id);if(e){e[f]=v;if(f==='project'||f==='category')renderSum();}}
+function togRev(id){const e=S.expenses.find(e=>e.id===id);if(e){e.reviewed=!e.reviewed;renderT()}}
+function delE(id){if(!confirm('Delete this expense?'))return;S.expenses=S.expenses.filter(e=>e.id!==id);syncF();renderT()}
+function togPend(){S.pendOnly=!S.pendOnly;const b=document.getElementById('btnPend');b.textContent=S.pendOnly?'Show All':'Show Pending Only';b.className=S.pendOnly?'btn pri btn-sm':'btn ghost btn-sm';renderT()}
+function clearDates(){document.getElementById('fFrom').value='';document.getElementById('fTo').value='';renderT()}
+
+// Multi-contact helpers
+function addContactToExp(id,sel){
+  const val=sel.value;if(!val)return;
+  const e=S.expenses.find(e=>e.id===id);
+  if(e){if(!e.contacts)e.contacts=[];if(!e.contacts.includes(val))e.contacts.push(val);}
+  sel.value='';renderT();
+}
+function addContactToExpInput(id,input){
+  const val=input.value.trim();if(!val)return;
+  // Accept exact match or any contact whose name starts with the typed value
+  const match=S.contacts.find(c=>c.name.toLowerCase()===val.toLowerCase())
+    ||S.contacts.find(c=>c.name.toLowerCase().startsWith(val.toLowerCase()));
+  const name=match?match.name:val; // allow free-text if not in contacts list
+  const e=S.expenses.find(e=>e.id===id);
+  if(e){if(!e.contacts)e.contacts=[];if(!e.contacts.includes(name))e.contacts.push(name);}
+  input.value='';renderT();
+}
+function checkContactMatch(id,input){
+  // Auto-add when user picks from datalist (value matches a contact name exactly)
+  const val=input.value.trim();
+  if(!val)return;
+  const exact=S.contacts.find(c=>c.name.toLowerCase()===val.toLowerCase());
+  if(exact){addContactToExpInput(id,input);}
+}
+function showRaw(id){
+  const e=S.expenses.find(e=>e.id===id);
+  if(!e||!e.raw)return;
+  document.getElementById('rawContent').textContent=e.raw;
+  openM('mRaw');
+}
+function removeContact(id,idx){
+  const e=S.expenses.find(e=>e.id===id);
+  if(e&&e.contacts)e.contacts.splice(idx,1);
+  renderT();
+}
+let manContacts=[];
+function openManual(){
+  document.getElementById('m_dt').value=new Date().toISOString().split('T')[0];
+  ['m_am','m_ti','m_ca','m_no'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('m_ct').innerHTML=CATS.map(c=>`<option value="${x(c)}">${x(c)}</option>`).join('');
+  document.getElementById('m_pr').innerHTML='<option value="General Business" selected>General Business</option>'+S.projects.filter(p=>p!=='General Business').map(p=>`<option value="${x(p)}">${x(p)}</option>`).join('');
+  document.getElementById('m_co').innerHTML='<option value="">— Add contact —</option>'+S.contacts.map(c=>`<option value="${x(c.name)}">${x(c.name)}${c.role?' — '+c.role:''}</option>`).join('');
+  document.getElementById('m_pu').innerHTML='<option value="">— None —</option>'+S.purposes.map(p=>`<option value="${x(p)}">${x(p)}</option>`).join('');
+  manContacts=[];renderManTags();
+  openM('mMan');
+}
+function addManualContact(){
+  const sel=document.getElementById('m_co');const val=sel.value;if(!val)return;
+  if(!manContacts.includes(val))manContacts.push(val);
+  sel.value='';renderManTags();
+}
+function renderManTags(){
+  document.getElementById('m_co_tags').innerHTML=manContacts.map((c,i)=>`<span class="tag">${x(c)}<span class="tag-x" onclick="manContacts.splice(${i},1);renderManTags()">×</span></span>`).join('');
+}
+function saveMan(){
+  const ti=document.getElementById('m_ti').value.trim();if(!ti){toast('Please enter a title');return}
+  S.expenses.push({id:uid(),date:document.getElementById('m_dt').value,raw:ti,title:ti,amount:parseFloat(document.getElementById('m_am').value)||0,isRefund:false,account:document.getElementById('m_ca').value,category:document.getElementById('m_ct').value,project:document.getElementById('m_pr').value,contacts:[...manContacts],purpose:document.getElementById('m_pu').value,notes:document.getElementById('m_no').value,reviewed:true});
+  closeM('mMan');toast('✓ Expense added',true);syncF();renderT();
+}
+
+// ── SUMMARY ───────────────────────────────────────────────────────────────
+function filterByRange(exps,from,to){
+  return exps.filter(e=>{
+    const ed=parseDate(e.date);
+    if(from&&ed&&ed<parseDate(from))return false;
+    if(to&&ed&&ed>parseDate(to)+86399999)return false;
+    return true;
+  });
+}
+function renderSum(){
+  const from=document.getElementById('sFrom').value;
+  const to=document.getElementById('sTo').value;
+  let exps=filterByRange(S.expenses,from,to);
+  const w=document.getElementById('sumWrap');
+  if(!exps.length){w.innerHTML=`<div class="empty"><div class="empty-icon">📊</div><h3>No data</h3><p>Import expenses first</p></div>`;return}
+
+  const expOnly=exps.filter(e=>!e.isRefund);
+  const refOnly=exps.filter(e=>e.isRefund);
+  const grossTotal=expOnly.reduce((s,e)=>s+parseFloat(e.amount||0),0);
+  const refTotal=refOnly.reduce((s,e)=>s+parseFloat(e.amount||0),0);
+  const netTotal=grossTotal-refTotal;
+  const rev=exps.filter(e=>e.reviewed).length;
+
+  // By category — expenses only, net of refunds per category
+  const byCat={};
+  expOnly.forEach(e=>{byCat[e.category]=(byCat[e.category]||0)+parseFloat(e.amount||0)});
+  // Subtract refunds per category
+  refOnly.forEach(e=>{if(byCat[e.category]!==undefined)byCat[e.category]-=parseFloat(e.amount||0)});
+  // Also bucket refunds that have no matching expense category
+  refOnly.forEach(e=>{if(byCat[e.category]===undefined){byCat[e.category]=byCat[e.category]||0;byCat[e.category]-=parseFloat(e.amount||0);}});
+
+  const catR=Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([c,amt])=>{
+    const expCt=expOnly.filter(e=>e.category===c).length;
+    const refCt=refOnly.filter(e=>e.category===c).length;
+    const pct=netTotal>0?((amt/netTotal)*100).toFixed(1):'0.0';
+    const sign=amt<0?'−':'';
+    const color=amt<0?'color:var(--green)':'';
+    return`<tr>
+      <td style="font-size:12px">${x(c)}</td>
+      <td class="num" style="${color}">${sign}$${Math.abs(amt).toFixed(2)}</td>
+      <td style="text-align:right;color:var(--muted);font-size:11.5px">${pct}%</td>
+      <td style="text-align:right;color:var(--muted);font-size:11.5px">${expCt}${refCt>0?` <span style="color:var(--green);font-size:10.5px">(${refCt} refund${refCt>1?'s':''})</span>`:''}
+      </td>
+    </tr>`;
+  }).join('');
+
+  // By project — expenses only, net
+  const byProj={};
+  expOnly.forEach(e=>{const k=e.project||'General Business';byProj[k]=(byProj[k]||0)+parseFloat(e.amount||0)});
+  refOnly.forEach(e=>{const k=e.project||'General Business';if(byProj[k]!==undefined)byProj[k]-=parseFloat(e.amount||0);});
+
+  const projR=Object.entries(byProj).sort((a,b)=>b[1]-a[1]).map(([p,amt])=>{
+    const expCt=expOnly.filter(e=>(e.project||'General Business')===p).length;
+    const refCt=refOnly.filter(e=>(e.project||'General Business')===p).length;
+    const pct=netTotal>0?((amt/netTotal)*100).toFixed(1):'0.0';
+    return`<tr>
+      <td style="font-weight:500;font-size:12px">${x(p)}</td>
+      <td class="num">$${amt.toFixed(2)}</td>
+      <td style="text-align:right;color:var(--muted);font-size:11.5px">${pct}%</td>
+      <td style="text-align:right;color:var(--muted);font-size:11.5px">${expCt}${refCt>0?` <span style="color:var(--green);font-size:10.5px">(${refCt} refund${refCt>1?'s':''})</span>`:''}
+      </td>
+    </tr>`;
+  }).join('');
+
+  const refundNote=refOnly.length?`<span style="color:var(--green);font-size:11px;font-weight:400"> (includes ${refOnly.length} refund${refOnly.length>1?'s':''}, −$${refTotal.toFixed(2)})</span>`:'';
+
+  w.innerHTML=`
+    <div class="stats">
+      <div class="stat"><div class="slb">Net Spend</div><div class="sv ac">$${netTotal.toFixed(2)}</div></div>
+      <div class="stat"><div class="slb">Gross Expenses</div><div class="sv">$${grossTotal.toFixed(2)}</div></div>
+      <div class="stat"><div class="slb">Refunds</div><div class="sv" style="color:var(--green)">−$${refTotal.toFixed(2)}</div></div>
+      <div class="stat"><div class="slb">Reviewed</div><div class="sv">${rev}<span style="font-size:18px;color:var(--muted)"> / ${exps.length}</span></div></div>
+    </div>
+    <div class="sgrid">
+      <div>
+        <h3 style="font-size:15px;font-weight:600;margin-bottom:12px">By Category ${refundNote}</h3>
+        <div class="tw"><table>
+          <thead><tr><th>Category</th><th style="text-align:right">Net Total</th><th style="text-align:right">%</th><th style="text-align:right">Count</th></tr></thead>
+          <tbody>${catR}</tbody>
+          <tfoot><tr><td style="padding:8px 10px;font-weight:700">NET TOTAL</td><td class="num" style="padding:8px 10px">$${netTotal.toFixed(2)}</td><td></td><td style="text-align:right;padding:8px 10px;font-weight:600">${expOnly.length}</td></tr></tfoot>
+        </table></div>
+      </div>
+      <div>
+        <h3 style="font-size:15px;font-weight:600;margin-bottom:12px">By Project ${refundNote}</h3>
+        <div class="tw"><table>
+          <thead><tr><th>Project</th><th style="text-align:right">Net Total</th><th style="text-align:right">%</th><th style="text-align:right">Count</th></tr></thead>
+          <tbody>${projR}</tbody>
+          <tfoot><tr><td style="padding:8px 10px;font-weight:700">NET TOTAL</td><td class="num" style="padding:8px 10px">$${netTotal.toFixed(2)}</td><td></td><td style="text-align:right;padding:8px 10px;font-weight:600">${expOnly.length}</td></tr></tfoot>
+        </table></div>
+      </div>
+    </div>`;
+}
+
+// ── CONTACTS ──────────────────────────────────────────────────────────────
+function renderConts(){
+  const li=(n,s,fn)=>`<div class="lpi"><div><div class="lpn">${x(n)}</div>${s?`<div class="lps">${x(s)}</div>`:''}</div><button class="btn btn-sm danger" onclick="${fn}">Remove</button></div>`;
+  document.getElementById('lpP').innerHTML=S.projects.length?S.projects.map((p,i)=>li(p,'',`rP(${i})`)).join(''):'<p style="color:var(--muted);font-size:12.5px">No projects yet</p>';
+  document.getElementById('lpC').innerHTML=S.contacts.length?S.contacts.map((c,i)=>li(c.name,c.role||'',`rC(${i})`)).join(''):'<p style="color:var(--muted);font-size:12.5px">No contacts yet</p>';
+  document.getElementById('lpPu').innerHTML=S.purposes.length?S.purposes.map((p,i)=>li(p,'',`rPu(${i})`)).join(''):'<p style="color:var(--muted);font-size:12.5px">No purposes yet</p>';
+}
+function addProj(){const n=document.getElementById('p_n').value.trim();if(!n)return;S.projects.push(n);document.getElementById('p_n').value='';document.getElementById('p_d').value='';closeM('mProj');renderConts();syncF();renderSum();toast('✓ Project added',true)}
+function rP(i){S.projects.splice(i,1);renderConts();syncF();renderSum()}
+function addCont(){const n=document.getElementById('c_n').value.trim();if(!n)return;S.contacts.push({name:n,role:document.getElementById('c_r').value.trim()});document.getElementById('c_n').value='';document.getElementById('c_r').value='';closeM('mCont');renderConts();toast('✓ Contact added',true)}
+function rC(i){S.contacts.splice(i,1);renderConts()}
+function addPurp(){const n=document.getElementById('pu_n').value.trim();if(!n)return;S.purposes.push(n);document.getElementById('pu_n').value='';closeM('mPurp');renderConts();toast('✓ Purpose added',true)}
+function rPu(i){S.purposes.splice(i,1);renderConts()}
+
+// ── FILTERS SYNC ──────────────────────────────────────────────────────────
+function syncF(){
+  const fC=document.getElementById('fC');const cc=fC.value;
+  fC.innerHTML='<option value="">All Categories</option>'+CATS.map(c=>`<option value="${x(c)}"${c===cc?' selected':''}>${x(c)}</option>`).join('');
+  const fP=document.getElementById('fP');const cp=fP.value;
+  fP.innerHTML='<option value="">All Projects</option>'+S.projects.map(p=>`<option value="${x(p)}"${p===cp?' selected':''}>${x(p)}</option>`).join('');
+}
+
+// ── SAVE / LOAD ───────────────────────────────────────────────────────────
+function saveData(){const b=new Blob([JSON.stringify({expenses:S.expenses,projects:S.projects,contacts:S.contacts,purposes:S.purposes},null,2)],{type:'application/json'});dl(b,`expensly-save-${td()}.json`);toast('✓ Saved!',true)}
+function loadSave(){document.getElementById('loadInput').click()}
+function onLoadFile(e){
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=ev=>{try{const d=JSON.parse(ev.target.result);if(d.expenses)S.expenses=d.expenses;if(d.projects)S.projects=d.projects;if(d.contacts)S.contacts=d.contacts;if(d.purposes)S.purposes=d.purposes;syncF();renderT();renderConts();renderSum();toast(`✓ Loaded ${S.expenses.length} expenses`,true)}catch{toast('Could not read file')}};
+  r.readAsText(f);e.target.value='';
+}
+
+// ── EXCEL EXPORT ──────────────────────────────────────────────────────────
+function doExportExcel(){
+  if(!S.expenses.length){toast('No expenses to export');return}
+  const from=document.getElementById('ex_from').value;
+  const to=document.getElementById('ex_to').value;
+  const reportTitle=(document.getElementById('ex_title').value||'').trim()||'Expense Report';
+  let exps=filterByRange(S.expenses,from,to);
+  if(!exps.length){toast('No expenses in that date range');return}
+  exps.sort((a,b)=>parseDate(a.date)-parseDate(b.date));
+
+  const wb=XLSX.utils.book_new();
+  const HDR=['Date','Card / Account','Expense Title','Category','Project','Contacts','Purpose','Amount','Type','Notes'];
+  const COL_W=[12,16,36,26,22,24,22,12,10,28];
+
+  // ── Shared styles ──────────────────────────────────────────────────────
+  const S_HDR    ={font:{bold:true,color:{rgb:'F0EDE6'},sz:10},fill:{patternType:'solid',fgColor:{rgb:'1A1916'}},alignment:{horizontal:'left',vertical:'center'},border:{bottom:{style:'medium',color:{rgb:'8B7355'}}}};
+  const S_AMT    ={numFmt:'"$"#,##0.00',alignment:{horizontal:'right'}};
+  const S_AMT_NEG={numFmt:'"$"#,##0.00',font:{color:{rgb:'2D5A3D'}},alignment:{horizontal:'right'}};
+  const S_MON_HDR={font:{bold:true,color:{rgb:'1A1916'},sz:11},fill:{patternType:'solid',fgColor:{rgb:'F0EBE3'}},border:{bottom:{style:'thin',color:{rgb:'8B7355'}}}};
+  const S_ALT    ={fill:{patternType:'solid',fgColor:{rgb:'FDFAF4'}}};
+  const S_TOT_LBL={font:{bold:true,sz:10},fill:{patternType:'solid',fgColor:{rgb:'E8E4DC'}},border:{top:{style:'thin',color:{rgb:'CDC8BF'}}}};
+  const S_TOT_AMT={font:{bold:true,sz:10},fill:{patternType:'solid',fgColor:{rgb:'E8E4DC'}},numFmt:'"$"#,##0.00',alignment:{horizontal:'right'},border:{top:{style:'thin',color:{rgb:'CDC8BF'}}}};
+  const S_GRAND_LBL={font:{bold:true,sz:11,color:{rgb:'F0EDE6'}},fill:{patternType:'solid',fgColor:{rgb:'1A1916'}},border:{top:{style:'medium',color:{rgb:'8B7355'}}}};
+  const S_GRAND_AMT={font:{bold:true,sz:11,color:{rgb:'F0EDE6'}},fill:{patternType:'solid',fgColor:{rgb:'1A1916'}},numFmt:'"$"#,##0.00',alignment:{horizontal:'right'},border:{top:{style:'medium',color:{rgb:'8B7355'}}}};
+
+  function setColWidths(ws,widths){ws['!cols']=widths.map(w=>({wch:w}));}
+
+  // ── Core ledger builder ────────────────────────────────────────────────
+  function buildLedgerSheet(filteredExps, sheetTitle, grandLabel){
+    const data=[];
+    const meta=[];
+    let curRow=0;
+
+    // Extra styles needed here
+    const S_TITLE_CELL={font:{bold:true,sz:14,color:{rgb:'1A1916'}}};
+    const S_SUB_CELL  ={font:{sz:10,color:{rgb:'9A9790'}}};
+    const S_BOLD_AMT  ={font:{bold:true},numFmt:'"$"#,##0.00',alignment:{horizontal:'right'}};
+    const S_TITLE_COL ={font:{bold:true,sz:10},alignment:{wrapText:true}}; // expense title column bold
+
+    // Title rows
+    data.push([`${reportTitle} — ${sheetTitle}`,'','','','','','','','','']);
+    meta.push({r:curRow++, type:'title'});
+    data.push([`Period: ${from||'All time'}${to?' → '+to:''}  ·  Generated: ${new Date().toLocaleDateString()}`,'','','','','','','','','']);
+    meta.push({r:curRow++, type:'sub'});
+    data.push([]);
+    meta.push({r:curRow++, type:'empty'});
+
+    // Group into months
+    const byMon={};
+    filteredExps.forEach(e=>{
+      const mon=(toYMD(e.date)||'').substring(0,7)||'Unknown';
+      if(!byMon[mon])byMon[mon]=[];
+      byMon[mon].push(e);
+    });
+    const mons=Object.keys(byMon).sort();
+
+    const merges=[];
+    // Track which rows are data rows so we can build grand SUMIF later
+    // Each month: {dataStart, dataEnd} (1-indexed Excel rows)
+    const monRanges=[];
+    // Grand total rows we need to reference for the sheet-level formula
+    const grandTotRows=[];  // 1-indexed row numbers of Month Total cells (col H)
+
+    mons.forEach((mon,mi)=>{
+      const rows=byMon[mon];
+
+      // Month header
+      data.push([fmtM(mon).toUpperCase(),'','','','','','','','','']);
+      meta.push({r:curRow, type:'month'});
+      merges.push({s:{r:curRow,c:0},e:{r:curRow,c:9}});
+      curRow++;
+
+      // Column headers
+      data.push([...HDR]);
+      meta.push({r:curRow++, type:'header'});
+
+      // Data rows — track first and last for SUMIF range
+      const dataStartRow=curRow+1; // 1-indexed Excel row of first data row
+      rows.forEach((e,ri)=>{
+        data.push([
+          e.date, e.account, e.title, e.category,
+          e.project||'General Business',
+          (e.contacts||[]).map(cName=>{
+            const full=S.contacts.find(c=>c.name===cName);
+            return full&&full.role?`${cName} (${full.role})`:cName;
+          }).join(', '), e.purpose,
+          parseFloat(e.amount||0) * (e.isRefund ? -1 : 1),  // negatives for refunds so SUMIFS net works automatically
+          e.isRefund?'Refund':'Expense',
+          [e.notes, e.originalCurrency&&e.originalCurrency!=='USD'
+            ?`[${e.originalCurrency} ${e.originalAmount?.toFixed(2)} @ ${e.fxRate?.toFixed(4)}]`:'']
+            .filter(Boolean).join(' '),
+        ]);
+        meta.push({r:curRow++, type:'data', isRefund:e.isRefund, alt:ri%2===1});
+      });
+      const dataEndRow=curRow; // 1-indexed Excel row of last data row
+
+      monRanges.push({mon, dataStartRow, dataEndRow});
+
+      // ── Month Total row — ALWAYS show breakdown with formulas ──
+      // H column now has signed amounts: positive=expense, negative=refund
+      // Net = SUM of all (sign handles it automatically)
+      const amtRange  =`H${dataStartRow}:H${dataEndRow}`;
+      const netFormula=`=SUM(${amtRange})`;
+      const expFormula=`=SUMIF(${amtRange},">0",${amtRange})`;
+      const refFormula=`=ABS(SUMIF(${amtRange},"<0",${amtRange}))`;
+
+      // Row: Net total
+      const netRowIdx=curRow; // 0-indexed
+      data.push(['','','','','','','Month Total',0,'','']); // placeholder value, overwritten below
+      meta.push({r:curRow++, type:'total'});
+      grandTotRows.push(netRowIdx+1); // 1-indexed, we'll reference H of this row for grand total
+
+      // Row: Gross Expenses
+      data.push(['','','','','','','  Gross Expenses',0,'','']);
+      meta.push({r:curRow++, type:'subtotal'});
+
+      // Row: Refunds
+      data.push(['','','','','','','  Refunds',0,'','']);
+      meta.push({r:curRow++, type:'subtotal'});
+
+      // Spacer
+      if(mi<mons.length-1){ data.push([]); meta.push({r:curRow++,type:'empty'}); }
+
+      // Store formula info so we can inject after ws is built
+      monRanges[monRanges.length-1].netRow   =netRowIdx+1;   // 1-indexed
+      monRanges[monRanges.length-1].expRow   =netRowIdx+2;
+      monRanges[monRanges.length-1].refRow   =netRowIdx+3;
+      monRanges[monRanges.length-1].expFml   =expFormula;
+      monRanges[monRanges.length-1].refFml   =refFormula;
+      monRanges[monRanges.length-1].netFml   =netFormula;
+    });
+
+    // Grand total rows
+    const grandRowIdx=curRow;
+    // Grand net = sum of all month net totals
+    const grandNetFml=grandTotRows.length
+      ?`=${grandTotRows.map(r=>`H${r}`).join('+')}` : '=0';
+    // Grand expenses = sum of all month expense rows
+    const grandExpFml=monRanges.length
+      ?`=${monRanges.map(m=>`H${m.expRow}`).join('+')}` : '=0';
+    // Grand refunds = sum of all month refund rows
+    const grandRefFml=monRanges.length
+      ?`=${monRanges.map(m=>`H${m.refRow}`).join('+')}` : '=0';
+
+    data.push(['','','','','','',grandLabel,0,'','']);
+    meta.push({r:curRow++, type:'grand'});
+    data.push(['','','','','','','  Total Expenses',0,'','']);
+    meta.push({r:curRow++, type:'grand_sub'});
+    data.push(['','','','','','','  Total Refunds',0,'','']);
+    meta.push({r:curRow++, type:'grand_sub'});
+
+    // Build worksheet
+    const ws=XLSX.utils.aoa_to_sheet(data);
+    setColWidths(ws,COL_W);
+    ws['!merges']=merges;
+    ws['!freeze']={xSplit:0,ySplit:3};
+
+    // ── Remove gridlines ──
+    if(!ws['!sheetView'])ws['!sheetView']={};
+    ws['!sheetView']={showGridLines:false};
+
+    // ── Inject formulas into the worksheet cells ──
+    function setFormula(ws,row1,col,fml,style){
+      const addr=XLSX.utils.encode_cell({r:row1-1,c:col});
+      ws[addr]={t:'n',f:fml.slice(1),v:0}; // f= is formula without leading =
+      if(style)ws[addr].s=style;
+    }
+
+    monRanges.forEach(m=>{
+      setFormula(ws, m.netRow, 7, m.netFml,  S_TOT_AMT);
+      setFormula(ws, m.expRow, 7, m.expFml,  {...S_TOT_AMT, font:{sz:9,color:{rgb:'3D3B36'}}});
+      setFormula(ws, m.refRow, 7, m.refFml,  {...S_TOT_AMT, font:{sz:9,color:{rgb:'2D5A3D'}}});
+    });
+    setFormula(ws, grandRowIdx+1, 7, grandNetFml, S_GRAND_AMT);
+    setFormula(ws, grandRowIdx+2, 7, grandExpFml, {...S_GRAND_AMT, font:{bold:true,sz:10,color:{rgb:'E8E4DC'}}});
+    setFormula(ws, grandRowIdx+3, 7, grandRefFml, {...S_GRAND_AMT, font:{bold:true,sz:10,color:{rgb:'2D5A3D'}}});
+
+    // ── Apply styles ──
+    meta.forEach(({r,type,isRefund,alt})=>{
+      const row=r+1;
+      if(type==='title'){
+        const a=`A${row}`;if(ws[a])ws[a].s=S_TITLE_CELL;
+      } else if(type==='sub'){
+        const a=`A${row}`;if(ws[a])ws[a].s=S_SUB_CELL;
+      } else if(type==='month'){
+        for(let c=0;c<10;c++){const a=XLSX.utils.encode_cell({r,c});if(!ws[a])ws[a]={t:'z'};ws[a].s=S_MON_HDR;}
+      } else if(type==='header'){
+        for(let c=0;c<10;c++){const a=XLSX.utils.encode_cell({r,c});if(!ws[a])ws[a]={t:'z'};ws[a].s=S_HDR;}
+      } else if(type==='data'){
+        // Style ALL 10 columns first (ensures full-row shading)
+        for(let c=0;c<10;c++){
+          const a=XLSX.utils.encode_cell({r,c});
+          if(!ws[a])ws[a]={t:'z',v:''};
+          // Base style: alternating fill on every cell
+          let cellStyle=alt?{...S_ALT}:{fill:{patternType:'solid',fgColor:{rgb:'FFFFFF'}}};
+          // Amount col overrides
+          if(c===7){cellStyle=isRefund?{...S_AMT_NEG,...(alt?{fill:S_ALT.fill}:{})}:{...S_AMT,...(alt?{fill:S_ALT.fill}:{})};}
+          // Title col (C = col 2): bold + wrap
+          if(c===2){cellStyle={...cellStyle,font:{bold:true,sz:10},alignment:{wrapText:true}};}
+          ws[a].s=cellStyle;
+        }
+      } else if(type==='total'){
+        const lA=XLSX.utils.encode_cell({r,c:6});
+        if(ws[lA])ws[lA].s=S_TOT_LBL;
+        // Amount cell styled via setFormula above
+      } else if(type==='subtotal'){
+        const lA=XLSX.utils.encode_cell({r,c:6});
+        if(ws[lA])ws[lA].s={...S_TOT_LBL,font:{sz:9,color:{rgb:'3D3B36'}}};
+      } else if(type==='grand'){
+        for(let c=0;c<10;c++){
+          const a=XLSX.utils.encode_cell({r,c});
+          if(!ws[a])ws[a]={t:'z'};
+          ws[a].s=c===7?S_GRAND_AMT:S_GRAND_LBL;
+        }
+      } else if(type==='grand_sub'){
+        for(let c=0;c<10;c++){
+          const a=XLSX.utils.encode_cell({r,c});
+          if(!ws[a])ws[a]={t:'z'};
+          ws[a].s=c===7?{...S_GRAND_AMT,font:{bold:true,sz:10}}:S_GRAND_LBL;
+        }
+      }
+    });
+
+    return ws;
+  }
+
+  // ── Tab 1: All Months ──────────────────────────────────────────────────
+  XLSX.utils.book_append_sheet(wb, buildLedgerSheet(exps,'All Months','GRAND TOTAL'), 'All Months');
+
+  // ── Tab 2: Category Summary (dynamic SUMIF formulas referencing All Months) ──
+  (function buildCategorySummary(){
+    const S_CAT_TITLE={font:{bold:true,sz:14,color:{rgb:'1A1916'}}};
+    const S_CAT_SUB  ={font:{sz:10,color:{rgb:'9A9790'}}};
+    const S_SEC_HDR  ={font:{bold:true,sz:10,color:{rgb:'F0EDE6'}},fill:{patternType:'solid',fgColor:{rgb:'1A1916'}},alignment:{horizontal:'left'}};
+    const S_COL_HDR_L={font:{bold:true,sz:9,color:{rgb:'F0EDE6'}},fill:{patternType:'solid',fgColor:{rgb:'3D3B36'}},alignment:{horizontal:'left'}};
+    const S_COL_HDR_R={font:{bold:true,sz:9,color:{rgb:'F0EDE6'}},fill:{patternType:'solid',fgColor:{rgb:'3D3B36'}},alignment:{horizontal:'right'}};
+    const S_DATA_W   ={fill:{patternType:'solid',fgColor:{rgb:'FFFFFF'}}};
+    const S_DATA_ALT ={fill:{patternType:'solid',fgColor:{rgb:'FDFAF4'}}};
+    const S_AMT      ={numFmt:'"$"#,##0.00',alignment:{horizontal:'right'}};
+    const S_AMT_ALT  ={numFmt:'"$"#,##0.00',alignment:{horizontal:'right'},fill:{patternType:'solid',fgColor:{rgb:'FDFAF4'}}};
+    const S_REF_AMT  ={numFmt:'"$"#,##0.00',alignment:{horizontal:'right'},font:{color:{rgb:'2D5A3D'}}};
+    const S_TOT_L    ={font:{bold:true,sz:10},fill:{patternType:'solid',fgColor:{rgb:'E8E4DC'}},border:{top:{style:'thin',color:{rgb:'CDC8BF'}}}};
+    const S_TOT_R    ={font:{bold:true,sz:10},fill:{patternType:'solid',fgColor:{rgb:'E8E4DC'}},numFmt:'"$"#,##0.00',alignment:{horizontal:'right'},border:{top:{style:'thin',color:{rgb:'CDC8BF'}}}};
+    const S_NET_L    ={font:{bold:true,sz:11,color:{rgb:'F0EDE6'}},fill:{patternType:'solid',fgColor:{rgb:'1A1916'}}};
+    const S_NET_R    ={font:{bold:true,sz:11,color:{rgb:'F0EDE6'}},fill:{patternType:'solid',fgColor:{rgb:'1A1916'}},numFmt:'"$"#,##0.00',alignment:{horizontal:'right'}};
+
+    const wsData=[];
+    const wsMeta=[];
+    let r=0;
+
+    // Title rows
+    wsData.push([`${reportTitle} — Category Summary`,'']);wsMeta.push({r:r++,type:'title'});
+    wsData.push([`Period: ${from||'All time'}${to?' → '+to:''}  ·  Generated: ${new Date().toLocaleDateString()}`,'']);wsMeta.push({r:r++,type:'sub'});
+    wsData.push([]);wsMeta.push({r:r++,type:'empty'});
+
+    // Section header
+    wsData.push(['BY CATEGORY','']);wsMeta.push({r:r++,type:'sec'});
+    wsData.push(['Category','Amount']);wsMeta.push({r:r++,type:'colhdr'});
+
+    // One row per category — net = expenses minus refunds for that category
+    // All categories (from both expense and refund rows)
+    const allCats=[...new Set(exps.map(e=>e.category))].sort();
+    const dataStart=r+1;
+    allCats.forEach((cat,i)=>{
+      const catEscaped=cat.replace(/"/g,'""');
+      const expFml=`=SUMIFS('All Months'!H:H,'All Months'!D:D,"${catEscaped}",'All Months'!I:I,"Expense")`;
+      const refFml=`=ABS(SUMIFS('All Months'!H:H,'All Months'!D:D,"${catEscaped}",'All Months'!I:I,"Refund"))`;
+      const netFml=`=${expFml.slice(1)}-${refFml.slice(1)}`;
+      const expCached=exps.filter(e=>!e.isRefund&&e.category===cat).reduce((s,e)=>s+parseFloat(e.amount||0),0);
+      const refCached=exps.filter(e=>e.isRefund&&e.category===cat).reduce((s,e)=>s+parseFloat(e.amount||0),0);
+      const netCached=expCached-refCached;
+      wsData.push([cat,0]);
+      wsMeta.push({r:r++,type:'data',alt:i%2===1,fml:netFml,cached:netCached});
+    });
+    const dataEnd=r;
+
+    // Spacer
+    wsData.push([]);wsMeta.push({r:r++,type:'empty'});
+
+    // Gross total — SUMIF where Type = "Expense"
+    // Spacer
+    wsData.push([]);wsMeta.push({r:r++,type:'empty'});
+
+    // Totals: Gross Expenses, Total Refunds, Net Total
+    const grossFml=`=SUMIF('All Months'!I:I,"Expense",'All Months'!H:H)`;
+    const grossCached=exps.filter(e=>!e.isRefund).reduce((s,e)=>s+parseFloat(e.amount||0),0);
+    wsData.push(['Gross Expenses',0]);
+    wsMeta.push({r:r++,type:'gross',fml:grossFml,cached:grossCached});
+
+    const totRefFml=`=ABS(SUMIF('All Months'!I:I,"Refund",'All Months'!H:H))`;
+    const totRefCached=exps.filter(e=>e.isRefund).reduce((s,e)=>s+parseFloat(e.amount||0),0);
+    wsData.push(['Total Refunds',0]);
+    wsMeta.push({r:r++,type:'refundtot',fml:totRefFml,cached:totRefCached});
+
+    const netFmlTotal=`=B${r-1}-B${r}`;  // gross row minus refunds row
+    const netCachedTotal=grossCached-totRefCached;
+    wsData.push(['Net Total',0]);
+    wsMeta.push({r:r++,type:'net',fml:netFmlTotal,cached:netCachedTotal});
+
+    // Build worksheet — 2 columns only
+    const ws=XLSX.utils.aoa_to_sheet(wsData);
+    ws['!cols']=[{wch:36},{wch:16}];
+    ws['!sheetView']={showGridLines:false};
+    ws['!freeze']={xSplit:0,ySplit:3};
+    if(!ws['!merges'])ws['!merges']=[];
+
+    // Apply styles and inject formulas
+    wsMeta.forEach(({r,type,alt,fml,cached})=>{
+      const row=r+1;
+      if(type==='title'){const a=`A${row}`;if(ws[a])ws[a].s=S_CAT_TITLE;}
+      else if(type==='sub'){const a=`A${row}`;if(ws[a])ws[a].s=S_CAT_SUB;}
+      else if(type==='sec'){
+        ['A','B'].forEach(col=>{const a=col+row;if(!ws[a])ws[a]={t:'z',v:''};ws[a].s=S_SEC_HDR;});
+        ws['!merges'].push({s:{r,c:0},e:{r,c:1}});
+      }
+      else if(type==='colhdr'){
+        const aA=`A${row}`;if(!ws[aA])ws[aA]={t:'z',v:''};ws[aA].s=S_COL_HDR_L;
+        const bA=`B${row}`;if(!ws[bA])ws[bA]={t:'z',v:''};ws[bA].s=S_COL_HDR_R;
+      }
+      else if(type==='data'){
+        const bg=alt?S_DATA_ALT:S_DATA_W;
+        const amtS=alt?S_AMT_ALT:S_AMT;
+        const aA=`A${row}`;if(ws[aA])ws[aA].s={...bg,font:{sz:10}};
+        const bA=`B${row}`;ws[bA]={t:'n',f:fml.slice(1),v:cached,s:amtS};
+      }
+      else if(type==='gross'){
+        const aA=`A${row}`;if(ws[aA])ws[aA].s=S_TOT_L;
+        const bA=`B${row}`;ws[bA]={t:'n',f:fml.slice(1),v:cached,s:S_TOT_R};
+      }
+      else if(type==='refundtot'){
+        const aA=`A${row}`;if(ws[aA])ws[aA].s={...S_TOT_L,font:{bold:true,sz:10,color:{rgb:'2D5A3D'}}};
+        const bA=`B${row}`;ws[bA]={t:'n',f:fml.slice(1),v:cached,s:{...S_TOT_R,font:{bold:true,sz:10,color:{rgb:'2D5A3D'}}}};
+      }
+      else if(type==='net'){
+        const aA=`A${row}`;if(!ws[aA])ws[aA]={t:'z',v:''};ws[aA].s=S_NET_L;
+        const bA=`B${row}`;ws[bA]={t:'n',f:fml.slice(1),v:cached,s:S_NET_R};
+      }
+    });
+
+    XLSX.utils.book_append_sheet(wb,ws,'Category Summary');
+  })();
+
+  // ── Tab 3+: One per project ────────────────────────────────────────────
+  const projects=[...new Set(exps.map(e=>e.project||'General Business'))].sort();
+  projects.forEach(proj=>{
+    const projExps=exps.filter(e=>(e.project||'General Business')===proj);
+    if(!projExps.length)return;
+    const sheetName=proj.replace(/[:\\/\?\*\[\]]/g,'').substring(0,31);
+    XLSX.utils.book_append_sheet(wb, buildLedgerSheet(projExps,`Project: ${proj}`,`${proj.toUpperCase()} TOTAL`), sheetName);
+  });
+
+  // Save
+  const fname=`Expenssi_${from||'all'}${to?'_to_'+to:''}.xlsx`;
+  XLSX.writeFile(wb, fname, {bookType:'xlsx', type:'binary'});
+  closeM('mExport');
+  toast('✓ Excel exported!',true);
+}
+
+// ── PDF EXPORT ─────────────────────────────────────────────────────────────
+function doExportPDF(){
+  if(!S.expenses.length){toast('No expenses to export');return}
+  const from=document.getElementById('ex_from').value;
+  const to=document.getElementById('ex_to').value;
+  const reportTitle=(document.getElementById('ex_title').value||'').trim()||'Expense Report';
+  let exps=filterByRange(S.expenses,from,to);
+  if(!exps.length){toast('No expenses in that date range');return}
+  exps.sort((a,b)=>parseDate(a.date)-parseDate(b.date));
+
+  if(!window.jspdf||!window.jspdf.jsPDF){toast('PDF library not loaded — please check your internet connection and try again');return}
+  const{jsPDF}=window.jspdf;
+  try{
+
+  // ── Constants ────────────────────────────────────────────────────────────
+  const PW=297,PH=210; // A4 landscape
+  const ML=12,MR=12;
+  const BAND_H=18;      // header band height
+  const BODY_TOP=BAND_H+6; // where body content starts
+  const MB=10;
+  const TW=PW-ML-MR;   // usable table width = 273mm
+
+  const INK=[26,25,22],CREAM=[240,237,230],TAN=[240,235,227];
+  const MUTED_C=[154,151,144],GREEN_C=[45,90,61],ROWALT=[253,250,244];
+  const TOTBG=[232,228,220],GRANDBG=[26,25,22],WHITE=[255,255,255];
+
+  const periodLabel=(from&&to)?`${from}  –  ${to}`:(from?`From ${from}`:(to?`To ${to}`:'All Time'));
+  const generatedLabel=`Generated ${new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'})}`;
+
+  // Pre-group data
+  const byMonth={};
+  exps.forEach(e=>{const m=(toYMD(e.date)||'').substring(0,7)||'Unknown';if(!byMonth[m])byMonth[m]=[];byMonth[m].push(e);});
+  const months=Object.keys(byMonth).sort();
+  const projects=[...new Set(exps.map(e=>e.project||'General Business'))].sort();
+  const cats=[...new Set(exps.filter(e=>!e.isRefund).map(e=>e.category))].sort();
+
+  // ── Two-pass approach: render all pages, then go back and stamp total page count ──
+  // We track every page header position so we can overwrite the "of X" part after
+  const headerPositions=[]; // {page, x, y} for the page count text
+  let currentPage=0;
+
+  // ── Page header ──────────────────────────────────────────────────────────
+  function drawHeader(doc,sectionTitle,subTitle){
+    currentPage++;
+    headerPositions.push({page:currentPage});
+
+    // Dark band
+    doc.setFillColor(...INK);
+    doc.rect(0,0,PW,BAND_H,'F');
+
+    // Line 1: Report title (left) + page number (right)
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(10);
+    doc.setTextColor(...CREAM);
+    doc.text(reportTitle,ML,7.5);
+    doc.setFont('helvetica','normal');
+    doc.setFontSize(8);
+    doc.text(`Page ${currentPage}`,PW-MR,7.5,{align:'right'});
+
+    // Line 2: Section title (left) + period / generated (right)
+    doc.setFont('helvetica','normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(...MUTED_C);
+    doc.text(sectionTitle,ML,14);
+    doc.text(`${periodLabel}  ·  ${generatedLabel}`,PW-MR,14,{align:'right'});
+
+    // Sub-title below band
+    if(subTitle){
+      doc.setFont('helvetica','bold');
+      doc.setFontSize(9);
+      doc.setTextColor(...INK);
+      doc.text(subTitle,ML,BAND_H+5);
+    }
+  }
+
+  // ── Expense ledger columns — total exactly TW=273mm ─────────────────────
+  // Date(22) + Account(26) + Title(52) + Category(38) + Project(30) + Contacts(30) + Purpose(30) + Amount(25) = 253 — add padding via cellPadding
+  const ECOLS=[
+    {header:'Date',         dataKey:'date',  width:22},
+    {header:'Account',      dataKey:'acct',  width:26},
+    {header:'Expense Title',dataKey:'title', width:58},
+    {header:'Category',     dataKey:'cat',   width:40},
+    {header:'Project',      dataKey:'proj',  width:30},
+    {header:'Contacts',     dataKey:'cont',  width:34},
+    {header:'Purpose',      dataKey:'purp',  width:38},
+    {header:'Amount',       dataKey:'amt',   width:25},
+  ]; // total = 273 = TW ✓
+
+  function makeExpRows(rows){
+    return rows.map(e=>({
+      date:e.date||'',
+      acct:e.account||'',
+      title:e.title||'',
+      cat:e.category||'',
+      proj:e.project||'General Business',
+      cont:(e.contacts||[]).map(cn=>{const f=S.contacts.find(c=>c.name===cn);return f&&f.role?`${cn} (${f.role})`:cn;}).join('\n'),
+      purp:e.purpose||'',
+      amt:(e.isRefund?'-':'')+'$'+parseFloat(e.amount||0).toFixed(2),
+      _ref:e.isRefund,
+    }));
+  }
+
+  // Footer totals bar: 3 rows — Gross Expenses / Refunds / Net Total
+  function drawTotalsFooter(doc,expTotal,refTotal,tableEndY){
+    const ROW_H=7;
+    const ROWS=refTotal>0?3:1;
+    const startY=tableEndY+1;
+    const rightX=ML+TW;
+
+    const rows=[
+      {label:'Gross Expenses',amt:expTotal,bg:TOTBG,bold:false,color:INK},
+      {label:'Refunds',amt:-refTotal,bg:[238,244,240],bold:false,color:GREEN_C},
+      {label:'Net Total',amt:expTotal-refTotal,bg:GRANDBG,bold:true,color:CREAM},
+    ];
+    const toShow=refTotal>0?rows:[rows[2]];
+
+    toShow.forEach((row,i)=>{
+      const y=startY+i*ROW_H;
+      doc.setFillColor(...row.bg);
+      doc.rect(ML,y,TW,ROW_H,'F');
+      doc.setFont('helvetica',row.bold?'bold':'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(...row.color);
+      doc.text(row.label,ML+3,y+5);
+      const amtStr=(row.amt<0?'-':'')+'$'+Math.abs(row.amt).toFixed(2);
+      doc.text(amtStr,rightX-3,y+5,{align:'right'});
+    });
+  }
+
+  function drawExpTable(doc,rows,startY,sectionTitle,subLabel){
+    let sectionPageNum=0;
+    const sectionPageRefs=[];
+
+    doc.autoTable({
+      startY,
+      margin:{left:ML,right:MR,top:BAND_H+9},
+      tableWidth:TW,
+      columns:ECOLS.map(c=>({header:c.header,dataKey:c.dataKey})),
+      body:rows,
+      columnStyles:ECOLS.reduce((o,c)=>{
+        o[c.dataKey]={cellWidth:c.width,fontSize:7,overflow:'linebreak',cellPadding:{top:2,bottom:2,left:2,right:2}};
+        if(c.dataKey==='amt'){o[c.dataKey].halign='right';}
+        if(c.dataKey==='title'){o[c.dataKey].fontStyle='bold';}
+        return o;
+      },{}),
+      headStyles:{fillColor:INK,textColor:CREAM,fontSize:7,fontStyle:'bold',cellPadding:{top:2.5,bottom:2.5,left:2,right:2},valign:'middle'},
+      bodyStyles:{fontSize:7,textColor:INK,lineColor:[220,216,208],lineWidth:0.1,valign:'top'},
+      alternateRowStyles:{fillColor:ROWALT},
+      styles:{overflow:'linebreak'},
+      didParseCell:(data)=>{
+        if(data.section==='body'&&data.row.raw._ref)data.cell.styles.textColor=GREEN_C;
+      },
+      didDrawPage:(data)=>{
+        sectionPageNum++;
+        sectionPageRefs.push({absPage:doc.getCurrentPageInfo().pageNumber,sectionPage:sectionPageNum});
+        if(sectionPageNum>1){
+          // Draw header for continuation page — sub-title patched below once total is known
+          drawHeader(doc,sectionTitle,subLabel+' (cont.)');
+        }
+      },
+      showHead:'everyPage',
+    });
+
+    // Now we know total pages for this section — patch sub-titles with (X/total)
+    const totalSec=sectionPageNum;
+    if(totalSec>1){
+      const savedPage=doc.getCurrentPageInfo().pageNumber;
+      sectionPageRefs.forEach(({absPage,sectionPage})=>{
+        doc.setPage(absPage);
+        // Erase old sub-title strip and redraw with page fraction
+        doc.setFillColor(244,241,235); // matches --bg
+        doc.rect(0,BAND_H,PW,10,'F');
+        doc.setFont('helvetica','bold');
+        doc.setFontSize(9);
+        doc.setTextColor(...INK);
+        const label=sectionPage===1
+          ?`${subLabel} (${sectionPage}/${totalSec})`
+          :`${subLabel} (${sectionPage}/${totalSec})`;
+        doc.text(label,ML,BAND_H+5);
+      });
+      doc.setPage(savedPage);
+    }
+
+    return doc.lastAutoTable.finalY;
+  }
+
+  const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+  let firstPage=true;
+
+  function newSection(){
+    if(!firstPage)doc.addPage();
+    firstPage=false;
+  }
+
+  // ── SECTION 1: Summary by Category (FIRST) ───────────────────────────────
+  newSection();
+  const catExpTotal=exps.filter(e=>!e.isRefund).reduce((s,e)=>s+parseFloat(e.amount||0),0);
+  const catRefTotal=exps.filter(e=>e.isRefund).reduce((s,e)=>s+parseFloat(e.amount||0),0);
+  drawHeader(doc,'Expenssi — Summary by Category',null);
+
+  // All categories from both expenses and refunds
+  const allCatsPDF=[...new Set(exps.map(e=>e.category))].sort();
+  const catTableRows=[
+    ...allCatsPDF.map((cat,i)=>{
+      const expAmt=exps.filter(e=>!e.isRefund&&e.category===cat).reduce((s,e)=>s+parseFloat(e.amount||0),0);
+      const refAmt=exps.filter(e=>e.isRefund&&e.category===cat).reduce((s,e)=>s+parseFloat(e.amount||0),0);
+      const netAmt=expAmt-refAmt;
+      const expCnt=exps.filter(e=>!e.isRefund&&e.category===cat).length;
+      const refCnt=exps.filter(e=>e.isRefund&&e.category===cat).length;
+      const pct=catExpTotal>0?((expAmt/catExpTotal)*100).toFixed(1)+'%':'0.0%';
+      const cntLabel=refCnt>0
+        ?`${expCnt} expense${expCnt!==1?'s':''}, ${refCnt} refund${refCnt!==1?'s':''}`
+        :`${expCnt} expense${expCnt!==1?'s':''}`;
+      return{cat,amt:'$'+netAmt.toFixed(2),cnt:cntLabel,pct,_type:'data',_alt:i%2===1,_hasRef:refCnt>0};
+    }),
+    {cat:'',amt:'',cnt:'',pct:'',_type:'spacer'},
+    {cat:'Gross Expenses',amt:'$'+catExpTotal.toFixed(2),cnt:`${exps.filter(e=>!e.isRefund).length} expenses`,pct:'100%',_type:'gross'},
+    {cat:'Total Refunds',amt:'-$'+catRefTotal.toFixed(2),cnt:`${exps.filter(e=>e.isRefund).length} refund${exps.filter(e=>e.isRefund).length!==1?'s':''}`,pct:'—',_type:'refundtot'},
+    {cat:'Net Total',amt:'$'+(catExpTotal-catRefTotal).toFixed(2),cnt:`${exps.length} transactions`,pct:'—',_type:'net'},
+  ];
+
+  doc.autoTable({
+    startY:BODY_TOP+2,
+    margin:{left:ML,right:MR},
+    tableWidth:TW,
+    columns:[
+      {header:'Category',dataKey:'cat'},
+      {header:'Amount',dataKey:'amt'},
+      {header:'Transactions',dataKey:'cnt'},
+      {header:'% of Gross',dataKey:'pct'},
+    ],
+    body:catTableRows,
+    columnStyles:{
+      cat:{cellWidth:143,fontSize:8.5},
+      amt:{cellWidth:50,halign:'right',fontSize:8.5,fontStyle:'bold'},
+      cnt:{cellWidth:50,halign:'center',fontSize:8.5},
+      pct:{cellWidth:30,halign:'right',fontSize:8.5},
+    },
+    headStyles:{fillColor:INK,textColor:CREAM,fontSize:8,fontStyle:'bold',cellPadding:{top:3,bottom:3,left:3,right:3}},
+    bodyStyles:{fontSize:8.5,textColor:INK,lineColor:[220,216,208],lineWidth:0.1,cellPadding:{top:3,bottom:3,left:3,right:3}},
+    styles:{overflow:'linebreak'},
+    didParseCell:(data)=>{
+      if(data.section!=='body')return;
+      const t=data.row.raw._type;
+      if(t==='spacer'){data.cell.styles.fillColor=WHITE;data.cell.text=[];}
+      if(t==='gross'){data.cell.styles.fillColor=TOTBG;data.cell.styles.fontStyle='bold';}
+      if(t==='refundtot'){data.cell.styles.fillColor=[238,244,240];data.cell.styles.textColor=GREEN_C;data.cell.styles.fontStyle='bold';}
+      if(t==='net'){data.cell.styles.fillColor=GRANDBG;data.cell.styles.textColor=CREAM;data.cell.styles.fontStyle='bold';data.cell.styles.fontSize=9;}
+      if(t==='data'&&data.row.raw._alt){data.cell.styles.fillColor=ROWALT;}
+      if(t==='data'&&data.row.raw._hasRef&&data.column.dataKey==='amt'){data.cell.styles.textColor=GREEN_C;}
+    },
+    didDrawPage:()=>{drawHeader(doc,'Expenssi — Summary by Category',null);},
+    showHead:'everyPage',
+  });
+
+  // ── SECTION 2: Monthly Ledger ──────────────────────────────────────────
+  months.forEach(mon=>{
+    newSection();
+    const monRows=makeExpRows(byMonth[mon]);
+    const monLabel=fmtM(mon).toUpperCase();
+    const expTotal=byMonth[mon].filter(e=>!e.isRefund).reduce((s,e)=>s+parseFloat(e.amount||0),0);
+    const refTotal=byMonth[mon].filter(e=>e.isRefund).reduce((s,e)=>s+parseFloat(e.amount||0),0);
+
+    drawHeader(doc,'Expenssi — Monthly Ledger',monLabel);
+    const endY=drawExpTable(doc,monRows,BODY_TOP+6,'Expenssi — Monthly Ledger',monLabel);
+    drawTotalsFooter(doc,expTotal,refTotal,endY);
+  });
+
+  // ── SECTION 3: By Project ──────────────────────────────────────────────
+  projects.forEach(proj=>{
+    newSection();
+    const projExps=exps.filter(e=>(e.project||'General Business')===proj);
+    const pExpTotal=projExps.filter(e=>!e.isRefund).reduce((s,e)=>s+parseFloat(e.amount||0),0);
+    const pRefTotal=projExps.filter(e=>e.isRefund).reduce((s,e)=>s+parseFloat(e.amount||0),0);
+
+    drawHeader(doc,`Expenssi — Project: ${proj}`,`${projExps.length} transactions`);
+    const endY=drawExpTable(doc,makeExpRows(projExps),BODY_TOP+6,`Expenssi — Project: ${proj}`,proj);
+    drawTotalsFooter(doc,pExpTotal,pRefTotal,endY);
+  });
+
+  // ── Stamp total page count on every page ─────────────────────────────
+  const total=currentPage;
+  const totalPages=doc.getNumberOfPages();
+  for(let p=1;p<=totalPages;p++){
+    doc.setPage(p);
+    // Overwrite just the page number area in the header band
+    doc.setFillColor(...INK);
+    doc.rect(PW-MR-35,0,35,12,'F'); // cover old text
+    doc.setFont('helvetica','normal');
+    doc.setFontSize(8);
+    doc.setTextColor(...CREAM);
+    doc.text(`Page ${p} of ${totalPages}`,PW-MR,7.5,{align:'right'});
+  }
+
+  const fname=`Expenssi_${from||'all'}${to?'_to_'+to:''}.pdf`;
+  doc.save(fname);
+  closeM('mExport');
+  toast('✓ PDF exported!',true);
+  }catch(err){
+    console.error('PDF export error:',err);
+    toast('PDF error: '+err.message);
+  }
+}
+
+
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2)}
+function x(s){return String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function td(){return new Date().toISOString().split('T')[0]}
+function dl(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();URL.revokeObjectURL(a.href)}
+function toast(msg,ok=false){const t=document.getElementById('toast');t.textContent=msg;t.className='toast show'+(ok?' ok':'');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),3500)}
+function openM(id){document.getElementById(id).classList.add('open')}
+function closeM(id){document.getElementById(id).classList.remove('open')}
+function bgC(e,id){if(e.target===document.getElementById(id))closeM(id)}
+function goTab(name){
+  document.querySelectorAll('.ni').forEach(el=>el.classList.toggle('on',el.dataset.tab===name));
+  document.querySelectorAll('.panel').forEach(el=>el.classList.remove('on'));
+  document.getElementById('tab-'+name).classList.add('on');
+  if(name==='expenses'){syncF();renderT()}
+  if(name==='summary'){renderSum()}
+  if(name==='contacts')renderConts();
+}
+
+// INIT
+renderConts();
+</script>
+</body>
+</html>
