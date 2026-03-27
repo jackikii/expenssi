@@ -4,11 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Expenssi</title>
-<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 :root{
@@ -515,9 +510,9 @@ function renderHome(){
     w.innerHTML=`<div class="welcome">
       <div style="font-size:52px;margin-bottom:20px">🤌</div>
       <h1><strong>Welcome to Expenssi</strong></h1>
-      <p>Your private, local-first expense tracker. Load a previous save to pick up where you left off, or start fresh by uploading a bank statement.</p>
+      <p>You have been "almost done with expenses" for 6 months. Let's fix that. Built for people who have better things to do than manually track expenses.</p>
       <div class="welcome-actions">
-        <div class="welcome-card" onclick="loadSave()"><div class="wc-icon">📂</div><strong>Load a Save File</strong><p>Resume from a previously saved .json file</p></div>
+        <div class="welcome-card" onclick="loadSave()"><div class="wc-icon">📂</div><strong>Load a Saved File</strong><p>Resume from a previously saved .json file</p></div>
         <div class="welcome-card" onclick="goTab('upload')"><div class="wc-icon">📤</div><strong>Upload New Statement</strong><p>Import a CSV from your bank to get started</p></div>
         <div class="welcome-card" onclick="loadSampleData();renderHome();renderConts();"><div class="wc-icon">🧪</div><strong>Load Sample Data</strong><p>Explore with 25 pre-loaded demo expenses</p></div>
       </div>
@@ -802,30 +797,69 @@ function loadSave(){document.getElementById('loadInput').click()}
 function onLoadFile(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const d=JSON.parse(ev.target.result);if(d.expenses)S.expenses=d.expenses;if(d.projects)S.projects=d.projects;if(d.contacts)S.contacts=d.contacts;if(d.purposes)S.purposes=d.purposes;if(d.merchantMemory)S.merchantMemory=d.merchantMemory;renderHome();renderT();renderConts();renderSum();const mm=Object.keys(S.merchantMemory||{}).length;toast(`✓ Loaded ${S.expenses.length} expenses${mm?' · '+mm+' merchant rules':''}`,true);goTab('home');}catch{toast('Could not read file')}};r.readAsText(f);e.target.value='';}
 
 // ── EXPORT ─────────────────────────────────────────────────────────────────
-async function exportInsightsPDF(){
-  if(!window.jspdf?.jsPDF){toast('PDF library not loaded');return}if(!window.html2canvas){toast('html2canvas not loaded');return}
-  const sumWrap=document.getElementById('sumWrap');if(!sumWrap||!sumWrap.innerHTML||sumWrap.querySelector('.empty')){toast('No data to export');return}
-  toast('Generating PDF…');const{jsPDF}=window.jspdf;const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
-  const PW=297,PH=210,ML=14,MR=14,BAND_H=16,TW=PW-ML-MR;const INK=[26,25,22],CREAM=[240,237,230],MUTED_C=[154,151,144];
+function exportInsightsPDF(){
+  const sumWrap=document.getElementById('sumWrap');
+  if(!sumWrap||!sumWrap.innerHTML||sumWrap.querySelector('.empty')){toast('No data to export');return}
+  ensureExportLibs().then(()=>_exportInsightsPDF());
+}
+function _exportInsightsPDF(){
+  const{jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+  const PW=297,PH=210,ML=12,MR=12,BAND_H=16,TW=PW-ML-MR;
+  const INK=[26,25,22],CREAM=[240,237,230],MUTED=[154,151,144],AMBER=[139,115,85],GREEN=[45,90,61];
+  const SURFACE=[250,248,244],ALT=[244,241,235],TOTBG=[232,228,220];
   const from=document.getElementById('sFrom').value,to=document.getElementById('sTo').value;
-  const reportTitle=(document.getElementById('ex_title')?.value||'').trim()||'Spending Insights';
-  const periodLabel=(from&&to)?`${from}–${to}`:(from?`From ${from}`:(to?`To ${to}`:'All Time'));
+  const periodLabel=(from&&to)?`${from} – ${to}`:(from?`From ${from}`:(to?`To ${to}`:'All Time'));
   const generatedLabel=`Generated ${new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'})}`;
-  let pageNum=0;
-  function drawBand(t){pageNum++;doc.setFillColor(...INK);doc.rect(0,0,PW,BAND_H,'F');doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(...CREAM);doc.text(reportTitle,ML,7.5);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text(`Page ${pageNum}`,PW-MR,7.5,{align:'right'});doc.setFontSize(7.5);doc.setTextColor(...MUTED_C);doc.text(t,ML,13.5);doc.text(`${periodLabel}  ·  ${generatedLabel}`,PW-MR,13.5,{align:'right'});}
-  async function addEl(el,startY){const canvas=await html2canvas(el,{scale:2,backgroundColor:'#faf8f4',useCORS:true,logging:false});const imgData=canvas.toDataURL('image/png');const availH=PH-startY-ML,availW=TW,ratio=canvas.width/canvas.height;let imgW=availW,imgH=availW/ratio;if(imgH>availH){imgH=availH;imgW=availH*ratio;}doc.addImage(imgData,'PNG',ML,startY,imgW,imgH);return startY+imgH;}
-  drawBand('Net Spend by Month');const statsEl=sumWrap.querySelector('.stats');if(statsEl)await addEl(statsEl,BAND_H+4);
-  const tlEl=sumWrap.querySelector('#chartTimeline')?.closest('div[style*="height:200px"]')?.parentElement;
-  if(tlEl){const canvas=await html2canvas(tlEl,{scale:2,backgroundColor:'#faf8f4',useCORS:true,logging:false});const imgData=canvas.toDataURL('image/png');const ratio=canvas.width/canvas.height,imgH=Math.min(TW/ratio,PH-BAND_H-35),imgW=imgH*ratio;doc.addImage(imgData,'PNG',ML,BAND_H+30,imgW,imgH);}
-  doc.addPage();drawBand('Spending Breakdowns');
-  const grid=sumWrap.querySelector('div[style*="grid-template-columns:1fr 1fr 1fr"]');
-  if(grid){const canvas=await html2canvas(grid,{scale:2,backgroundColor:'#f4f1eb',useCORS:true,logging:false});const imgData=canvas.toDataURL('image/png');const availW=TW,availH=PH-BAND_H-6,ratio=canvas.width/canvas.height;let imgW=availW,imgH=availW/ratio;if(imgH>availH){imgH=availH;imgW=availH*ratio;}doc.addImage(imgData,'PNG',ML,BAND_H+4+(availH-imgH)/2,imgW,imgH);}
-  const total=pageNum;for(let p=1;p<=doc.getNumberOfPages();p++){doc.setPage(p);doc.setFillColor(...INK);doc.rect(PW-MR-32,0,34,12,'F');doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...CREAM);doc.text(`Page ${p} of ${total}`,PW-MR,7.5,{align:'right'});}
-  doc.save(`SpendingInsights_${from||'all'}.pdf`);toast('✓ PDF exported!',true);
+  const reportTitle='Spending Insights';
+  const selProj=document.getElementById('sProj')?.value||'',selCat=document.getElementById('sCat')?.value||'',selCont=document.getElementById('sCont')?.value||'',selPurp=document.getElementById('sPurp')?.value||'';
+  let exps=filterByRange(S.expenses,from,to);
+  if(selProj)exps=exps.filter(e=>(e.project||'General Business')===selProj);
+  if(selCat)exps=exps.filter(e=>e.category===selCat);
+  if(selCont)exps=exps.filter(e=>(e.contacts||[]).includes(selCont));
+  if(selPurp)exps=exps.filter(e=>e.purpose===selPurp);
+  const expOnly=exps.filter(e=>!e.isRefund),refOnly=exps.filter(e=>e.isRefund);
+  const gross=expOnly.reduce((s,e)=>s+parseFloat(e.amount||0),0),refAmt=refOnly.reduce((s,e)=>s+parseFloat(e.amount||0),0),net=gross-refAmt;
+  let pg=0;
+  function band(sub){pg++;doc.setFillColor(...INK);doc.rect(0,0,PW,BAND_H,'F');doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(...CREAM);doc.text(reportTitle,ML,7.5);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...MUTED);doc.text(sub,ML,13.5);doc.text(`${periodLabel}  ·  ${generatedLabel}`,PW-MR,13.5,{align:'right'});}
+  // Page 1: stat cards + monthly bar chart
+  band('Net Spend by Month');
+  const cards=[[fmtAmt(net),'Net Spend',AMBER],[fmtAmt(gross),'Gross Expenses',INK],[fmtAmt(-refAmt),'Refunds',GREEN],[fmtNum(exps.length)+' total','Transactions',INK]];
+  const cw=(TW-9)/4;
+  cards.forEach(([val,lbl,col],i)=>{const cx=ML+i*(cw+3),cy=BAND_H+4;doc.setFillColor(...SURFACE);doc.roundedRect(cx,cy,cw,20,2,2,'F');doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(...MUTED);doc.text(lbl.toUpperCase(),cx+4,cy+7);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(...col);doc.text(val,cx+4,cy+15);});
+  const byMon={};exps.forEach(e=>{const m=(toYMD(e.date)||'').substring(0,7);if(!m)return;if(!byMon[m])byMon[m]={exp:0,ref:0};if(e.isRefund)byMon[m].ref+=parseFloat(e.amount||0);else byMon[m].exp+=parseFloat(e.amount||0);});
+  const monKeys=Object.keys(byMon).sort();
+  if(monKeys.length){
+    const monNets=monKeys.map(m=>byMon[m].exp-byMon[m].ref),maxV=Math.max(...monNets.map(Math.abs),1);
+    const chartX=ML,chartY=BAND_H+28,chartW=TW,chartH=PH-chartY-ML-12,baseline=chartY+chartH*0.75;
+    const barW=Math.min((chartW-10)/(monKeys.length*1.6),20),totalBarsW=monKeys.length*barW,gap=(chartW-totalBarsW)/(monKeys.length+1);
+    doc.setDrawColor(...MUTED);doc.setLineWidth(0.2);doc.line(chartX,baseline,chartX+chartW,baseline);
+    monKeys.forEach((m,i)=>{const v=monNets[i],barH=Math.abs(v)/maxV*(chartH*0.7),bx=chartX+gap+(barW+gap)*i,isPos=v>=0,by=isPos?baseline-barH:baseline;doc.setFillColor(...(isPos?AMBER:GREEN));doc.roundedRect(bx,by,barW,Math.max(barH,0.5),0.5,0.5,'F');doc.setFont('helvetica','bold');doc.setFontSize(5.5);doc.setTextColor(...(isPos?AMBER:GREEN));doc.text(fmtAmt(v,0),bx+barW/2,isPos?by-1.5:by+barH+3.5,{align:'center'});doc.setFont('helvetica','normal');doc.setFontSize(6);doc.setTextColor(...MUTED);doc.text(fmtM(m),bx+barW/2,baseline+5,{align:'center'});});
+  }
+  // Page 2: breakdown tables
+  doc.addPage();band('Spending Breakdowns');
+  const byCat={},byProj={},byPurp={};
+  expOnly.forEach(e=>{byCat[e.category]=(byCat[e.category]||0)+parseFloat(e.amount||0);const k=e.project||'General Business';byProj[k]=(byProj[k]||0)+parseFloat(e.amount||0);if(e.purpose)byPurp[e.purpose]=(byPurp[e.purpose]||0)+parseFloat(e.amount||0);});
+  refOnly.forEach(e=>{byCat[e.category]=(byCat[e.category]||0)-parseFloat(e.amount||0);const k=e.project||'General Business';byProj[k]=(byProj[k]||0)-parseFloat(e.amount||0);});
+  const sections=[['By Category',Object.entries(byCat).sort((a,b)=>b[1]-a[1])],['By Project',Object.entries(byProj).sort((a,b)=>b[1]-a[1])],['By Meeting Purpose',Object.entries(byPurp).sort((a,b)=>b[1]-a[1])]];
+  const secW=(TW-8)/3;
+  sections.forEach(([title,entries],si)=>{
+    const sx=ML+si*(secW+4),positives=entries.filter(([,v])=>v>0),secTotal=positives.reduce((s,[,v])=>s+v,0);
+    const rows=positives.map(([k,v])=>({name:k,amt:fmtAmt(v),pct:secTotal>0?((v/secTotal)*100).toFixed(1)+'%':'—'}));
+    rows.push({name:'Total',amt:fmtAmt(secTotal),pct:'100%',_tot:true});
+    doc.autoTable({startY:BAND_H+6,margin:{left:sx,right:PW-sx-secW},tableWidth:secW,columns:[{header:title,dataKey:'name'},{header:'Amount',dataKey:'amt'},{header:'%',dataKey:'pct'}],body:rows,columnStyles:{name:{fontSize:7.5,cellWidth:secW*0.54},amt:{fontSize:7.5,halign:'right',fontStyle:'bold',cellWidth:secW*0.29},pct:{fontSize:7.5,halign:'right',textColor:MUTED,cellWidth:secW*0.17}},headStyles:{fillColor:INK,textColor:CREAM,fontSize:7.5,fontStyle:'bold',cellPadding:3},bodyStyles:{fontSize:7.5,textColor:INK,lineColor:[220,216,208],lineWidth:0.15,cellPadding:3},alternateRowStyles:{fillColor:ALT},didParseCell:d=>{if(d.section==='body'&&d.row.raw._tot){d.cell.styles.fillColor=TOTBG;d.cell.styles.fontStyle='bold';}}});
+  });
+  // Page numbers
+  const total=pg;for(let p=1;p<=doc.getNumberOfPages();p++){doc.setPage(p);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...MUTED);doc.text(`Page ${p} of ${total}`,PW-MR,7.5,{align:'right'});}
+  doc.save(`SpendingInsights_${from||'all'}${to?'_to_'+to:''}.pdf`);
+  toast('✓ Spending Insights PDF exported!',true);
 }
 
 function doExportExcel(){
   if(!S.expenses.length){toast('No expenses to export');return}
+  ensureExportLibs().then(()=>_doExportExcel());
+}
+function _doExportExcel(){
   const from=document.getElementById('ex_from').value,to=document.getElementById('ex_to').value,reportTitle=(document.getElementById('ex_title').value||'').trim()||'Expense Report';
   const selectedProjs=new Set([...document.querySelectorAll('#ex_proj_checks input:checked')].map(cb=>cb.value));
   let exps=filterByRange(S.expenses,from,to).filter(e=>selectedProjs.size===0||selectedProjs.has(e.project||'General Business'));
@@ -923,6 +957,9 @@ function doExportExcel(){
 
 function doExportPDF(){
   if(!S.expenses.length){toast('No expenses to export');return}
+  ensureExportLibs().then(()=>_doExportPDF());
+}
+function _doExportPDF(){
   const from=document.getElementById('ex_from').value,to=document.getElementById('ex_to').value,reportTitle=(document.getElementById('ex_title').value||'').trim()||'Expense Report';
   const selectedProjs=new Set([...document.querySelectorAll('#ex_proj_checks input:checked')].map(cb=>cb.value));
   let exps=filterByRange(S.expenses,from,to).filter(e=>selectedProjs.size===0||selectedProjs.has(e.project||'General Business'));
@@ -973,45 +1010,229 @@ function goTab(name){
   document.getElementById(tabId).classList.add('on');
   if(name==='home')renderHome();
   if(name==='expenses')renderT();
-  if(name==='summary')renderSum();
+  if(name==='summary')ensureChartJs().then(()=>renderSum());
   if(name==='contacts')renderConts();
 }
 
 // ── SAMPLE DATA ────────────────────────────────────────────────────────────
 function loadSampleData(){
   S.projects=['General Business','Personal Expenses','Client — Rossi Consulting','Product Launch Q2'];
-  S.contacts=[{name:'Marco Rossi',role:'CEO, Rossi Consulting'},{name:'Elena Vance',role:'CFO, Acme Corp'},{name:'James Park',role:'Legal Counsel'},{name:'Sofia Deluca',role:'Marketing Director'}];
+  S.contacts=[{name:'Marco Rossi',role:'CEO, Rossi Consulting'},{name:'Elena Vance',role:'CFO, Acme Corp'},{name:'James Park',role:'Legal Counsel'},{name:'Sofia Deluca',role:'Marketing Director'},{name:'Priya Nair',role:'Head of Sales'}];
   S.purposes=['Business Development','Client Meeting','Internal Meeting','Candidate Interview','Market Research'];
   S.merchantMemory={};
-  const now=new Date();function daysAgo(n){const d=new Date(now);d.setDate(d.getDate()-n);return d.toISOString().split('T')[0];}
+  const now=new Date();
+  function daysAgo(n){const d=new Date(now);d.setDate(d.getDate()-n);return d.toISOString().split('T')[0];}
+  function e(daysBack,raw,title,amount,isRefund,account,category,project,contacts,purpose,notes,reviewed){
+    return{id:uid(),date:daysAgo(daysBack),raw,title,amount,isRefund:!!isRefund,account,category,project,contacts:contacts||[],purpose:purpose||'',notes:notes||'',reviewed:reviewed!==false};
+  }
+  const amx='Amex ••••4242', chs='Chase ••••9876';
   S.expenses=[
-    {id:uid(),date:daysAgo(2),raw:'UBER* TRIP',title:'Uber — Ride',amount:24.50,isRefund:false,account:'Amex ••••4242',category:'Car Service / Rental',project:'Client — Rossi Consulting',contacts:['Marco Rossi'],purpose:'Client Meeting',notes:'Ride to Rossi HQ',reviewed:true},
-    {id:uid(),date:daysAgo(2),raw:'NOBU RESTAURANT NYC',title:'Nobu — Meal',amount:187.00,isRefund:false,account:'Amex ••••4242',category:'Dining Out Work Meal',project:'Client — Rossi Consulting',contacts:['Marco Rossi','Elena Vance'],purpose:'Business Development',notes:'Dinner after Q2 review',reviewed:true},
-    {id:uid(),date:daysAgo(4),raw:'DELTA AIR 0062345678',title:'Delta Airlines — Flight',amount:412.00,isRefund:false,account:'Amex ••••4242',category:'Air / Train Travel',project:'Client — Rossi Consulting',contacts:[],purpose:'',notes:'NYC → Chicago',reviewed:true},
-    {id:uid(),date:daysAgo(4),raw:'MARRIOTT CHICAGO',title:'Marriott — Hotel',amount:289.00,isRefund:false,account:'Amex ••••4242',category:'Hotel',project:'Client — Rossi Consulting',contacts:[],purpose:'',notes:'1 night Chicago',reviewed:true},
-    {id:uid(),date:daysAgo(5),raw:'DELTA REFUND 0062345678',title:'Delta Airlines — Refund',amount:85.00,isRefund:true,account:'Amex ••••4242',category:'Air / Train Travel',project:'Client — Rossi Consulting',contacts:[],purpose:'',notes:'Seat upgrade refunded',reviewed:true},
-    {id:uid(),date:daysAgo(6),raw:'ZOOM.US',title:'Zoom — Subscription',amount:15.99,isRefund:false,account:'Chase ••••9876',category:'Subscriptions',project:'General Business',contacts:[],purpose:'',notes:'',reviewed:true},
-    {id:uid(),date:daysAgo(6),raw:'NOTION SO',title:'Notion — Subscription',amount:16.00,isRefund:false,account:'Chase ••••9876',category:'Subscriptions',project:'General Business',contacts:[],purpose:'',notes:'',reviewed:true},
-    {id:uid(),date:daysAgo(7),raw:'SWEETGREEN 5TH AVE',title:'Sweetgreen — Meal',amount:18.40,isRefund:false,account:'Chase ••••9876',category:'Dining Out Work Meal',project:'General Business',contacts:[],purpose:'Internal Meeting',notes:'',reviewed:true},
-    {id:uid(),date:daysAgo(9),raw:'STAPLES 00114422',title:'Office Supplies — Staples',amount:64.30,isRefund:false,account:'Chase ••••9876',category:'Office Supplies',project:'General Business',contacts:[],purpose:'',notes:'Printer paper + pens',reviewed:true},
-    {id:uid(),date:daysAgo(10),raw:'AMTRAK 7823901',title:'Amtrak — Train',amount:74.00,isRefund:false,account:'Amex ••••4242',category:'Air / Train Travel',project:'Product Launch Q2',contacts:['Sofia Deluca'],purpose:'Business Development',notes:'Boston → NYC',reviewed:true},
-    {id:uid(),date:daysAgo(11),raw:'CHIPOTLE 0442',title:'Chipotle — Meal',amount:13.75,isRefund:false,account:'Chase ••••9876',category:'Dining Out Work Meal',project:'General Business',contacts:[],purpose:'',notes:'',reviewed:false},
-    {id:uid(),date:daysAgo(12),raw:'LINKEDIN PREMIUM',title:'LinkedIn Premium — Subscription',amount:39.99,isRefund:false,account:'Chase ••••9876',category:'Subscriptions',project:'General Business',contacts:[],purpose:'',notes:'',reviewed:true},
-    {id:uid(),date:daysAgo(14),raw:'VERIZON WIRELESS',title:'Verizon — Bill',amount:95.00,isRefund:false,account:'Chase ••••9876',category:'Telecom',project:'General Business',contacts:[],purpose:'',notes:'',reviewed:true},
-    {id:uid(),date:daysAgo(15),raw:'JAMES PARK LEGAL LLC',title:'Professional Fee — James Park Legal',amount:750.00,isRefund:false,account:'Chase ••••9876',category:'Professional Services (Legal, CPA, etc.)',project:'Product Launch Q2',contacts:['James Park'],purpose:'',notes:'Contract review',reviewed:false},
-    {id:uid(),date:daysAgo(16),raw:'DOORDASH',title:'DoorDash — Delivery',amount:52.10,isRefund:false,account:'Amex ••••4242',category:'In-house Work Meal',project:'General Business',contacts:[],purpose:'Internal Meeting',notes:'Team lunch',reviewed:true},
-    {id:uid(),date:daysAgo(18),raw:'GOOGLE WORKSPACE',title:'Google Workspace — Subscription',amount:12.00,isRefund:false,account:'Chase ••••9876',category:'Subscriptions',project:'General Business',contacts:[],purpose:'',notes:'',reviewed:true},
-    {id:uid(),date:daysAgo(20),raw:'LYFT RIDE 882211',title:'Lyft — Ride',amount:31.00,isRefund:false,account:'Amex ••••4242',category:'Car Service / Rental',project:'Product Launch Q2',contacts:['Sofia Deluca'],purpose:'Business Development',notes:'',reviewed:false},
-    {id:uid(),date:daysAgo(21),raw:'ADOBE INC',title:'Adobe — Subscription',amount:54.99,isRefund:false,account:'Chase ••••9876',category:'Subscriptions',project:'Product Launch Q2',contacts:[],purpose:'',notes:'Creative Cloud',reviewed:true},
-    {id:uid(),date:daysAgo(22),raw:'FEDEX SHIP 443322',title:'Shipping — FedEx',amount:28.50,isRefund:false,account:'Chase ••••9876',category:'Shipping',project:'Product Launch Q2',contacts:[],purpose:'',notes:'Sample kits to client',reviewed:true},
-    {id:uid(),date:daysAgo(24),raw:'WEWORK MEMBERSHIP',title:'Office Rent — WeWork',amount:350.00,isRefund:false,account:'Chase ••••9876',category:'Office Rent',project:'General Business',contacts:[],purpose:'',notes:'Monthly hot desk',reviewed:true},
-    {id:uid(),date:daysAgo(25),raw:'SWEETGREEN DOWNTOWN',title:'Sweetgreen — Meal',amount:16.90,isRefund:false,account:'Chase ••••9876',category:'Dining Out Work Meal',project:'General Business',contacts:[],purpose:'',notes:'',reviewed:false},
-    {id:uid(),date:daysAgo(26),raw:'GITHUB INC',title:'GitHub — Subscription',amount:4.00,isRefund:false,account:'Chase ••••9876',category:'Subscriptions',project:'General Business',contacts:[],purpose:'',notes:'',reviewed:true},
-    {id:uid(),date:daysAgo(28),raw:'BEST BUY 00991122',title:'Equipment — Best Buy',amount:229.00,isRefund:false,account:'Amex ••••4242',category:'Office Equipment / IT',project:'General Business',contacts:[],purpose:'',notes:'USB-C hub + cables',reviewed:true},
-    {id:uid(),date:daysAgo(30),raw:'GRAMERCY TAVERN NY',title:'Gramercy Tavern — Meal',amount:243.00,isRefund:false,account:'Amex ••••4242',category:'Dining Out Work Meal',project:'Client — Rossi Consulting',contacts:['Marco Rossi','Elena Vance','James Park'],purpose:'Business Development',notes:'Kick-off dinner',reviewed:true},
-    {id:uid(),date:daysAgo(30),raw:'UBER* TRIP',title:'Uber — Ride',amount:18.75,isRefund:false,account:'Amex ••••4242',category:'Car Service / Rental',project:'Client — Rossi Consulting',contacts:[],purpose:'',notes:'',reviewed:true},
+    // ── Month 1 (this month) ────────────────────────────────────────────
+    e(2,'UBER* TRIP','Uber — Ride',24.50,false,amx,'Car Service / Rental','Client — Rossi Consulting',['Marco Rossi'],'Client Meeting','Ride to Rossi HQ',true),
+    e(2,'NOBU RESTAURANT NYC','Nobu — Meal',187.00,false,amx,'Dining Out Work Meal','Client — Rossi Consulting',['Marco Rossi','Elena Vance'],'Business Development','Dinner after Q2 review',true),
+    e(4,'DELTA AIR 0062345678','Delta Airlines — Flight',412.00,false,amx,'Air / Train Travel','Client — Rossi Consulting',[],'','NYC → Chicago',true),
+    e(4,'MARRIOTT CHICAGO','Marriott — Hotel',289.00,false,amx,'Hotel','Client — Rossi Consulting',[],'','1 night Chicago',true),
+    e(5,'DELTA REFUND','Delta Airlines — Refund',85.00,true,amx,'Air / Train Travel','Client — Rossi Consulting',[],'','Seat upgrade refunded',true),
+    e(6,'ZOOM.US','Zoom — Subscription',15.99,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(6,'NOTION SO','Notion — Subscription',16.00,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(7,'SWEETGREEN 5TH AVE','Sweetgreen — Meal',18.40,false,chs,'Dining Out Work Meal','General Business',[],'Internal Meeting','',true),
+    e(9,'STAPLES 00114422','Office Supplies — Staples',64.30,false,chs,'Office Supplies','General Business',[],'','Printer paper + pens',true),
+    e(10,'WEWORK MEMBERSHIP','Office Rent — WeWork',350.00,false,chs,'Office Rent','General Business',[],'','Monthly hot desk',true),
+    e(11,'CHIPOTLE 0442','Chipotle — Meal',13.75,false,chs,'Dining Out Work Meal','General Business',[],'','',false),
+    e(12,'LINKEDIN PREMIUM','LinkedIn Premium — Subscription',39.99,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(14,'VERIZON WIRELESS','Verizon — Bill',95.00,false,chs,'Telecom','General Business',[],'','',true),
+
+    // ── Month 2 ────────────────────────────────────────────────────────
+    e(32,'AMTRAK 7823901','Amtrak — Train',74.00,false,amx,'Air / Train Travel','Product Launch Q2',['Sofia Deluca'],'Business Development','Boston → NYC',true),
+    e(33,'JAMES PARK LEGAL LLC','Professional Fee — James Park Legal',750.00,false,chs,'Professional Services (Legal, CPA, etc.)','Product Launch Q2',['James Park'],'','Contract review',true),
+    e(34,'DOORDASH','DoorDash — Delivery',52.10,false,amx,'In-house Work Meal','General Business',[],'Internal Meeting','Team lunch',true),
+    e(35,'GOOGLE WORKSPACE','Google Workspace — Subscription',12.00,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(36,'LYFT RIDE 882211','Lyft — Ride',31.00,false,amx,'Car Service / Rental','Product Launch Q2',['Sofia Deluca'],'Business Development','',true),
+    e(37,'ADOBE INC','Adobe — Subscription',54.99,false,chs,'Subscriptions','Product Launch Q2',[],'','Creative Cloud',true),
+    e(38,'FEDEX SHIP 443322','Shipping — FedEx',28.50,false,chs,'Shipping','Product Launch Q2',[],'','Sample kits to client',true),
+    e(38,'WEWORK MEMBERSHIP','Office Rent — WeWork',350.00,false,chs,'Office Rent','General Business',[],'','Monthly hot desk',true),
+    e(39,'GRAMERCY TAVERN NY','Gramercy Tavern — Meal',243.00,false,amx,'Dining Out Work Meal','Client — Rossi Consulting',['Marco Rossi','Elena Vance','James Park'],'Business Development','Kick-off dinner',true),
+    e(40,'ZOOM.US','Zoom — Subscription',15.99,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(41,'GITHUB INC','GitHub — Subscription',4.00,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(42,'BEST BUY 00991122','Equipment — Best Buy',229.00,false,amx,'Office Equipment / IT','General Business',[],'','USB-C hub + cables',true),
+    e(44,'VERIZON WIRELESS','Verizon — Bill',95.00,false,chs,'Telecom','General Business',[],'','',true),
+    e(45,'LINKEDIN PREMIUM','LinkedIn Premium — Subscription',39.99,false,chs,'Subscriptions','General Business',[],'','',true),
+
+    // ── Month 3 ────────────────────────────────────────────────────────
+    e(62,'JETBLUE 00984321','JetBlue — Flight',389.00,false,amx,'Air / Train Travel','Client — Rossi Consulting',['Marco Rossi'],'Client Meeting','NYC → Boston',true),
+    e(63,'MARRIOTT BOSTON','Marriott — Hotel',320.00,false,amx,'Hotel','Client — Rossi Consulting',[],'','2 nights Boston',true),
+    e(64,'CURB* TAXI','Curb — Ride',18.50,false,amx,'Car Service / Rental','Client — Rossi Consulting',['Marco Rossi'],'Client Meeting','',true),
+    e(65,'SWEETGREEN BOSTON','Sweetgreen — Meal',16.20,false,chs,'Dining Out Work Meal','General Business',[],'','' ,true),
+    e(66,'WEWORK MEMBERSHIP','Office Rent — WeWork',350.00,false,chs,'Office Rent','General Business',[],'','Monthly hot desk',true),
+    e(67,'ZOOM.US','Zoom — Subscription',15.99,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(68,'NOTION SO','Notion — Subscription',16.00,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(69,'GOOGLE WORKSPACE','Google Workspace — Subscription',12.00,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(70,'ADOBE INC','Adobe — Subscription',54.99,false,chs,'Subscriptions','Product Launch Q2',[],'','Creative Cloud',true),
+    e(71,'LINKEDIN PREMIUM','LinkedIn Premium — Subscription',39.99,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(72,'GITHUB INC','GitHub — Subscription',4.00,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(73,'VERIZON WIRELESS','Verizon — Bill',95.00,false,chs,'Telecom','General Business',[],'','',true),
+    e(74,'NOBU RESTAURANT NYC','Nobu — Meal',210.00,false,amx,'Dining Out Work Meal','Client — Rossi Consulting',['Marco Rossi','Priya Nair'],'Business Development','Q1 strategy dinner',true),
+    e(75,'AMTRAK 8834512','Amtrak — Train',74.00,false,amx,'Air / Train Travel','General Business',[],'','',true),
+    e(76,'STAPLES 00114422','Office Supplies — Staples',48.60,false,chs,'Office Supplies','General Business',[],'','Notebooks + markers',true),
+
+    // ── Month 4 ────────────────────────────────────────────────────────
+    e(95,'EVENTBRITE CONF','Education / Conference — SaaS Summit',450.00,false,chs,'Education / Conference','Product Launch Q2',['Sofia Deluca','Priya Nair'],'Market Research','Annual SaaS Summit',true),
+    e(96,'DELTA AIR 0073456','Delta Airlines — Flight',520.00,false,amx,'Air / Train Travel','Product Launch Q2',['Priya Nair'],'','SF → NYC',true),
+    e(97,'HILTON SAN FRANCISCO','Hilton — Hotel',445.00,false,amx,'Hotel','Product Launch Q2',[],'','3 nights SF',true),
+    e(98,'UBER* TRIP','Uber — Ride',32.00,false,amx,'Car Service / Rental','Product Launch Q2',[],'','Airport transfer',true),
+    e(99,'WEWORK MEMBERSHIP','Office Rent — WeWork',350.00,false,chs,'Office Rent','General Business',[],'','Monthly hot desk',true),
+    e(100,'ZOOM.US','Zoom — Subscription',15.99,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(101,'NOTION SO','Notion — Subscription',16.00,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(102,'GOOGLE WORKSPACE','Google Workspace — Subscription',12.00,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(103,'ADOBE INC','Adobe — Subscription',54.99,false,chs,'Subscriptions','Product Launch Q2',[],'','',true),
+    e(104,'LINKEDIN PREMIUM','LinkedIn Premium — Subscription',39.99,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(105,'VERIZON WIRELESS','Verizon — Bill',95.00,false,chs,'Telecom','General Business',[],'','',true),
+    e(106,'GITHUB INC','GitHub — Subscription',4.00,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(107,'CHIPOTLE 1122','Chipotle — Meal',14.50,false,chs,'Dining Out Work Meal','General Business',[],'Internal Meeting','',true),
+    e(108,'DELTA REFUND','Delta Airlines — Refund',130.00,true,amx,'Air / Train Travel','Product Launch Q2',[],'','Flight credit applied',true),
+
+    // ── Month 5 ────────────────────────────────────────────────────────
+    e(126,'JAMES PARK LEGAL LLC','Professional Fee — James Park Legal',1200.00,false,chs,'Professional Services (Legal, CPA, etc.)','Client — Rossi Consulting',['James Park'],'','Partnership agreement draft',true),
+    e(127,'WEWORK MEMBERSHIP','Office Rent — WeWork',350.00,false,chs,'Office Rent','General Business',[],'','Monthly hot desk',true),
+    e(128,'ZOOM.US','Zoom — Subscription',15.99,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(129,'NOTION SO','Notion — Subscription',16.00,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(130,'GOOGLE WORKSPACE','Google Workspace — Subscription',12.00,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(131,'ADOBE INC','Adobe — Subscription',54.99,false,chs,'Subscriptions','Product Launch Q2',[],'','',true),
+    e(132,'LINKEDIN PREMIUM','LinkedIn Premium — Subscription',39.99,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(133,'VERIZON WIRELESS','Verizon — Bill',95.00,false,chs,'Telecom','General Business',[],'','',true),
+    e(134,'GITHUB INC','GitHub — Subscription',4.00,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(135,'SWEETGREEN MIDTOWN','Sweetgreen — Meal',17.80,false,chs,'Dining Out Work Meal','General Business',[],'Internal Meeting','',true),
+    e(136,'FEDEX SHIP 556677','Shipping — FedEx',34.20,false,chs,'Shipping','Client — Rossi Consulting',[],'','Client deliverables',true),
+    e(137,'CURB* TAXI','Curb — Ride',22.00,false,amx,'Car Service / Rental','General Business',[],'','',true),
+    e(138,'NOBU TRIBECA','Nobu — Meal',195.00,false,amx,'Dining Out Work Meal','Client — Rossi Consulting',['Marco Rossi','Elena Vance'],'Client Meeting','Mid-year check-in',true),
+    e(140,'STAPLES 00114422','Office Supplies — Staples',39.90,false,chs,'Office Supplies','General Business',[],'','',true),
+
+    // ── Month 6 ────────────────────────────────────────────────────────
+    e(156,'AMERICAN AIRLINES 009','American Airlines — Flight',680.00,false,amx,'Air / Train Travel','Client — Rossi Consulting',['Elena Vance'],'Client Meeting','NYC → LA',true),
+    e(157,'MARRIOTT LOS ANGELES','Marriott — Hotel',520.00,false,amx,'Hotel','Client — Rossi Consulting',[],'','3 nights LA',true),
+    e(158,'LYFT RIDE 993300','Lyft — Ride',28.50,false,amx,'Car Service / Rental','Client — Rossi Consulting',[],'','Airport to hotel',true),
+    e(159,'WEWORK MEMBERSHIP','Office Rent — WeWork',350.00,false,chs,'Office Rent','General Business',[],'','Monthly hot desk',true),
+    e(160,'ZOOM.US','Zoom — Subscription',15.99,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(161,'NOTION SO','Notion — Subscription',16.00,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(162,'GOOGLE WORKSPACE','Google Workspace — Subscription',12.00,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(163,'ADOBE INC','Adobe — Subscription',54.99,false,chs,'Subscriptions','Product Launch Q2',[],'','',true),
+    e(164,'LINKEDIN PREMIUM','LinkedIn Premium — Subscription',39.99,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(165,'VERIZON WIRELESS','Verizon — Bill',95.00,false,chs,'Telecom','General Business',[],'','',true),
+    e(166,'GITHUB INC','GitHub — Subscription',4.00,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(167,'GRAMERCY TAVERN NY','Gramercy Tavern — Meal',310.00,false,amx,'Dining Out Work Meal','Client — Rossi Consulting',['Marco Rossi','Elena Vance','Priya Nair'],'Business Development','H1 close dinner',true),
+    e(168,'BESTBUY 88223344','Equipment — Best Buy',149.00,false,amx,'Office Equipment / IT','General Business',[],'','Webcam upgrade',true),
+    e(170,'AMTRAK 9912300','Amtrak — Train',89.00,false,amx,'Air / Train Travel','General Business',[],'','',true),
+
+    // ── Month 7 ────────────────────────────────────────────────────────
+    e(188,'WEWORK MEMBERSHIP','Office Rent — WeWork',350.00,false,chs,'Office Rent','General Business',[],'','Monthly hot desk',true),
+    e(189,'ZOOM.US','Zoom — Subscription',15.99,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(190,'NOTION SO','Notion — Subscription',16.00,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(191,'GOOGLE WORKSPACE','Google Workspace — Subscription',12.00,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(192,'ADOBE INC','Adobe — Subscription',54.99,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(193,'LINKEDIN PREMIUM','LinkedIn Premium — Subscription',39.99,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(194,'VERIZON WIRELESS','Verizon — Bill',95.00,false,chs,'Telecom','General Business',[],'','',true),
+    e(195,'GITHUB INC','GitHub — Subscription',4.00,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(196,'CURB* TAXI','Curb — Ride',19.00,false,amx,'Car Service / Rental','General Business',[],'','',true),
+    e(197,'SWEETGREEN 5TH AVE','Sweetgreen — Meal',15.60,false,chs,'Dining Out Work Meal','General Business',[],'Internal Meeting','',true),
+    e(198,'DOORDASH','DoorDash — Delivery',64.80,false,amx,'In-house Work Meal','General Business',[],'Internal Meeting','Team working lunch',true),
+    e(200,'JAMES PARK LEGAL LLC','Professional Fee — James Park Legal',600.00,false,chs,'Professional Services (Legal, CPA, etc.)','General Business',['James Park'],'','NDA review',true),
+    e(201,'STAPLES 00114422','Office Supplies — Staples',55.40,false,chs,'Office Supplies','General Business',[],'','Q3 supplies restock',true),
+    e(202,'FEDEX SHIP 778899','Shipping — FedEx',22.10,false,chs,'Shipping','General Business',[],'','',true),
+    e(204,'NOBU DOWNTOWN','Nobu — Meal',175.00,false,amx,'Dining Out Work Meal','Client — Rossi Consulting',['Marco Rossi'],'Client Meeting','July check-in',true),
+
+    // ── Month 8 ────────────────────────────────────────────────────────
+    e(218,'DELTA AIR 0098123','Delta Airlines — Flight',445.00,false,amx,'Air / Train Travel','General Business',[],'','NYC → Miami',true),
+    e(219,'MARRIOTT MIAMI','Marriott — Hotel',380.00,false,amx,'Hotel','General Business',[],'','2 nights Miami',true),
+    e(220,'WEWORK MEMBERSHIP','Office Rent — WeWork',350.00,false,chs,'Office Rent','General Business',[],'','Monthly hot desk',true),
+    e(221,'ZOOM.US','Zoom — Subscription',15.99,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(222,'NOTION SO','Notion — Subscription',16.00,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(223,'GOOGLE WORKSPACE','Google Workspace — Subscription',12.00,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(224,'ADOBE INC','Adobe — Subscription',54.99,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(225,'LINKEDIN PREMIUM','LinkedIn Premium — Subscription',39.99,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(226,'VERIZON WIRELESS','Verizon — Bill',95.00,false,chs,'Telecom','General Business',[],'','',true),
+    e(227,'GITHUB INC','GitHub — Subscription',4.00,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(228,'CHIPOTLE 0993','Chipotle — Meal',13.20,false,chs,'Dining Out Work Meal','General Business',[],'','',true),
+    e(229,'LYFT RIDE 112233','Lyft — Ride',41.00,false,amx,'Car Service / Rental','General Business',[],'','Airport',true),
+    e(230,'EVENTBRITE WORKSHOP','Education / Conference — Design Sprint',275.00,false,chs,'Education / Conference','General Business',['Sofia Deluca'],'Market Research','UX workshop',true),
+    e(232,'MARRIOTT REFUND','Marriott — Refund',95.00,true,amx,'Hotel','General Business',[],'','Room upgrade credit',true),
+
+    // ── Month 9 ────────────────────────────────────────────────────────
+    e(250,'WEWORK MEMBERSHIP','Office Rent — WeWork',350.00,false,chs,'Office Rent','General Business',[],'','Monthly hot desk',true),
+    e(251,'ZOOM.US','Zoom — Subscription',15.99,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(252,'NOTION SO','Notion — Subscription',16.00,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(253,'GOOGLE WORKSPACE','Google Workspace — Subscription',12.00,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(254,'ADOBE INC','Adobe — Subscription',54.99,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(255,'LINKEDIN PREMIUM','LinkedIn Premium — Subscription',39.99,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(256,'VERIZON WIRELESS','Verizon — Bill',95.00,false,chs,'Telecom','General Business',[],'','',true),
+    e(257,'GITHUB INC','GitHub — Subscription',4.00,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(258,'NOBU RESTAURANT NYC','Nobu — Meal',220.00,false,amx,'Dining Out Work Meal','Client — Rossi Consulting',['Marco Rossi','Elena Vance','Priya Nair'],'Business Development','Q3 wrap dinner',true),
+    e(259,'JETBLUE 00776655','JetBlue — Flight',310.00,false,amx,'Air / Train Travel','Client — Rossi Consulting',['Priya Nair'],'Client Meeting','NYC → Boston',true),
+    e(260,'CURB* TAXI','Curb — Ride',24.00,false,amx,'Car Service / Rental','Client — Rossi Consulting',[],'','',true),
+    e(261,'JAMES PARK LEGAL LLC','Professional Fee — James Park Legal',900.00,false,chs,'Professional Services (Legal, CPA, etc.)','Client — Rossi Consulting',['James Park'],'','Q3 legal retainer',true),
+    e(262,'FEDEX SHIP 334455','Shipping — FedEx',18.90,false,chs,'Shipping','General Business',[],'','',true),
+    e(263,'STAPLES 00114422','Office Supplies — Staples',72.00,false,chs,'Office Supplies','General Business',[],'','Year-end office restock',true),
+    e(265,'SWEETGREEN DOWNTOWN','Sweetgreen — Meal',16.40,false,chs,'Dining Out Work Meal','General Business',[],'Internal Meeting','',true),
+
+    // ── Month 10 ────────────────────────────────────────────────────────
+    e(280,'AMERICAN AIRLINES 882','American Airlines — Flight',720.00,false,amx,'Air / Train Travel','Client — Rossi Consulting',['Elena Vance'],'Client Meeting','NYC → Chicago',true),
+    e(281,'HYATT CHICAGO','Hyatt — Hotel',490.00,false,amx,'Hotel','Client — Rossi Consulting',[],'','3 nights Chicago',true),
+    e(282,'WEWORK MEMBERSHIP','Office Rent — WeWork',350.00,false,chs,'Office Rent','General Business',[],'','Monthly hot desk',true),
+    e(283,'ZOOM.US','Zoom — Subscription',15.99,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(284,'NOTION SO','Notion — Subscription',16.00,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(285,'GOOGLE WORKSPACE','Google Workspace — Subscription',12.00,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(286,'ADOBE INC','Adobe — Subscription',54.99,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(287,'LINKEDIN PREMIUM','LinkedIn Premium — Subscription',39.99,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(288,'VERIZON WIRELESS','Verizon — Bill',95.00,false,chs,'Telecom','General Business',[],'','',true),
+    e(289,'GITHUB INC','GitHub — Subscription',4.00,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(290,'UBER* TRIP','Uber — Ride',38.00,false,amx,'Car Service / Rental','Client — Rossi Consulting',[],'','Airport transfer',true),
+    e(291,'GRAMERCY TAVERN NY','Gramercy Tavern — Meal',285.00,false,amx,'Dining Out Work Meal','Client — Rossi Consulting',['Marco Rossi','Elena Vance'],'Business Development','Q4 kickoff dinner',true),
+    e(292,'DOORDASH','DoorDash — Delivery',48.60,false,amx,'In-house Work Meal','General Business',[],'Internal Meeting','Team lunch',true),
+    e(295,'BESTBUY 44556677','Equipment — Best Buy',319.00,false,amx,'Office Equipment / IT','General Business',[],'','External monitor',true),
+
+    // ── Month 11 ────────────────────────────────────────────────────────
+    e(315,'WEWORK MEMBERSHIP','Office Rent — WeWork',350.00,false,chs,'Office Rent','General Business',[],'','Monthly hot desk',true),
+    e(316,'ZOOM.US','Zoom — Subscription',15.99,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(317,'NOTION SO','Notion — Subscription',16.00,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(318,'GOOGLE WORKSPACE','Google Workspace — Subscription',12.00,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(319,'ADOBE INC','Adobe — Subscription',54.99,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(320,'LINKEDIN PREMIUM','LinkedIn Premium — Subscription',39.99,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(321,'VERIZON WIRELESS','Verizon — Bill',95.00,false,chs,'Telecom','General Business',[],'','',true),
+    e(322,'GITHUB INC','GitHub — Subscription',4.00,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(323,'AMTRAK 1122334','Amtrak — Train',92.00,false,amx,'Air / Train Travel','General Business',[],'','Boston day trip',true),
+    e(324,'JAMES PARK LEGAL LLC','Professional Fee — James Park Legal',1500.00,false,chs,'Professional Services (Legal, CPA, etc.)','General Business',['James Park'],'','Year-end compliance review',true),
+    e(325,'NOBU RESTAURANT NYC','Nobu — Meal',198.00,false,amx,'Dining Out Work Meal','Client — Rossi Consulting',['Marco Rossi'],'Client Meeting','November check-in',true),
+    e(326,'SWEETGREEN 5TH AVE','Sweetgreen — Meal',15.20,false,chs,'Dining Out Work Meal','General Business',[],'Internal Meeting','',true),
+    e(327,'CURB* TAXI','Curb — Ride',21.50,false,amx,'Car Service / Rental','General Business',[],'','',true),
+    e(328,'STAPLES 00114422','Office Supplies — Staples',61.00,false,chs,'Office Supplies','General Business',[],'','',true),
+    e(330,'FEDEX SHIP 990011','Shipping — FedEx',29.40,false,chs,'Shipping','Client — Rossi Consulting',[],'','End of year packages',true),
+
+    // ── Month 12 (oldest) ────────────────────────────────────────────────
+    e(348,'DELTA AIR 0044567','Delta Airlines — Flight',398.00,false,amx,'Air / Train Travel','General Business',[],'','Annual offsite',true),
+    e(349,'MARRIOTT MIAMI','Marriott — Hotel',420.00,false,amx,'Hotel','General Business',[],'','3 nights Miami offsite',true),
+    e(350,'WEWORK MEMBERSHIP','Office Rent — WeWork',350.00,false,chs,'Office Rent','General Business',[],'','Monthly hot desk',true),
+    e(351,'ZOOM.US','Zoom — Subscription',15.99,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(352,'NOTION SO','Notion — Subscription',16.00,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(353,'GOOGLE WORKSPACE','Google Workspace — Subscription',12.00,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(354,'ADOBE INC','Adobe — Subscription',54.99,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(355,'LINKEDIN PREMIUM','LinkedIn Premium — Subscription',39.99,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(356,'VERIZON WIRELESS','Verizon — Bill',95.00,false,chs,'Telecom','General Business',[],'','',true),
+    e(357,'GITHUB INC','GitHub — Subscription',4.00,false,chs,'Subscriptions','General Business',[],'','',true),
+    e(358,'LYFT RIDE 556677','Lyft — Ride',45.00,false,amx,'Car Service / Rental','General Business',[],'','Airport transfer',true),
+    e(359,'GRAMERCY TAVERN NY','Gramercy Tavern — Meal',260.00,false,amx,'Dining Out Work Meal','Client — Rossi Consulting',['Marco Rossi','Elena Vance','James Park','Priya Nair'],'Business Development','Year-end client dinner',true),
+    e(360,'JAMES PARK LEGAL LLC','Professional Fee — James Park Legal',800.00,false,chs,'Professional Services (Legal, CPA, etc.)','General Business',['James Park'],'','Year-start retainer',true),
+    e(361,'DOORDASH','DoorDash — Delivery',71.20,false,amx,'In-house Work Meal','General Business',[],'Internal Meeting','Year kickoff team lunch',true),
+    e(362,'BESTBUY 77889900','Equipment — Best Buy',189.00,false,amx,'Office Equipment / IT','General Business',[],'','Keyboard + mouse',true),
+    e(363,'EVENTBRITE ANNUALCONF','Education / Conference — Annual Summit',695.00,false,chs,'Education / Conference','General Business',['Priya Nair'],'Market Research','Industry conference',true),
+    e(364,'STAPLES 00114422','Office Supplies — Staples',82.50,false,chs,'Office Supplies','General Business',[],'','Year-start supplies',true),
   ];
 }
+
+// ── LAZY LOADERS ──────────────────────────────────────────────────────────
+function loadScript(src){return new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`)){res();return;}const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
+let _chartJsReady=false;
+async function ensureChartJs(){if(_chartJsReady)return;await loadScript('https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js');_chartJsReady=true;}
+let _exportLibsReady=false;
+async function ensureExportLibs(){if(_exportLibsReady)return;toast('Loading export libraries…');await loadScript('https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js');await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');_exportLibsReady=true;}
 
 // ── INIT ───────────────────────────────────────────────────────────────────
 renderHome();
